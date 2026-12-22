@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Phiên đã đăng ký')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container">
+  <h2 class="fw-bold mb-3">Phiên đấu giá đã đăng ký &amp; Tiền cọc</h2>
+  <div class="card-antique p-3">
+    <div th:if="${#lists.isEmpty(list)}" class="text-center text-muted py-4">
+      Bạn chưa đăng ký phiên đấu giá nào.
+    </div>
+    <div class="table-responsive" th:unless="${#lists.isEmpty(list)}">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Phiên / Vật phẩm</th>
+            <th>Trạng thái phiên</th>
+            <th class="text-end">Tiền cọc</th>
+            <th>Phương thức</th>
+            <th>Trạng thái cọc</th>
+            <th>Thời điểm đăng ký</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="r : ${list}">
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <img th:src="${r.anhChinh}" style="width:52px;height:40px;object-fit:cover;border-radius:6px"
+                     onerror="this.src='/img/default.svg'">
+                <div>
+                  <div class="fw-semibold" th:text="${r.vp != null ? r.vp.tenVP : ''}"></div>
+                  <div class="small text-muted" th:text="'Phiên #' + ${r.dk.maPhien}"></div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span th:if="${r.phien != null}" class="badge"
+                    th:classappend="${fmt.badgePhien(r.phien.trangThai)}"
+                    th:text="${fmt.ttPhien(r.phien.trangThai)}"></span>
+            </td>
+            <td class="text-end fw-semibold" th:text="${fmt.vnd(r.dk.tienCoc)}"></td>
+            <td th:text="${fmt.pt(r.phuongThuc)}"></td>
+            <td>
+              <span class="badge" th:classappend="${fmt.badgeTt(r.trangThaiTT)}"
+                    th:text="${fmt.ttTt(r.trangThaiTT)}"></span>
+            </td>
+            <td class="small text-muted" th:text="${fmt.dt(r.dk.thoiDiem)}"></td>
+            <td class="text-end">
+              <a th:href="@{/phien/{id}(id=${r.dk.maPhien})}" class="btn btn-sm btn-outline-primary">Vào phiên</a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

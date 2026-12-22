@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Đơn hàng của tôi')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container">
+  <h2 class="fw-bold mb-3">Đơn hàng của tôi</h2>
+
+  <div th:if="${#lists.isEmpty(list)}" class="card-antique p-4 text-center text-muted">
+    Bạn chưa có đơn hàng nào.
+  </div>
+
+  <div class="vstack gap-3" th:unless="${#lists.isEmpty(list)}">
+    <div class="card-antique p-3" th:each="o : ${list}">
+      <div class="row g-3 align-items-center">
+        <div class="col-md-2">
+          <img th:src="${o.anhChinh}" class="img-fluid rounded" style="max-height:110px;width:100%;object-fit:cover"
+               onerror="this.src='/img/default.svg'">
+        </div>
+        <div class="col-md-6">
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge bg-light text-dark border" th:text="'Đơn #' + ${o.dh.maDH}"></span>
+            <span class="badge" th:classappend="${fmt.badgeDh(o.dh.trangThai)}"
+                  th:text="${fmt.ttDh(o.dh.trangThai)}"></span>
+          </div>
+          <h5 class="fw-bold mb-1" th:text="${o.tenVP}"></h5>
+          <div class="small text-muted">
+            Tổng tiền: <strong class="text-dark" th:text="${fmt.vnd(o.dh.tongTien)}"></strong> |
+            Đã cọc: <span th:text="${fmt.vnd(o.tienCoc)}"></span> |
+            Còn phải trả: <strong class="text-danger" th:text="${fmt.vnd(o.conLai)}"></strong>
+          </div>
+          <div class="small text-muted mt-1" th:if="${o.dh.donViVC != null}">
+            Vận chuyển: <strong th:text="${o.dh.donViVC}"></strong> — Mã vận đơn: <code th:text="${o.dh.maVanDon}"></code>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <form th:if="${o.dh.trangThai == 'CHO_THANH_TOAN'}"
+                th:action="@{/toi/don-hang/{id}/thanh-toan(id=${o.dh.maDH})}" method="post"
+                class="border rounded p-2 bg-light">
+            <div class="small fw-semibold mb-1">Thanh toán phần còn lại (<span th:text="${fmt.vnd(o.conLai)}"></span>)</div>
+            <div class="d-flex gap-2">
+              <select name="pt" class="form-select form-select-sm">
+                <option value="CHUYEN_KHOAN">Chuyển khoản</option>
+                <option value="THE">Thẻ ngân hàng</option>
+                <option value="VI_DIEN_TU">Ví điện tử</option>
+              </select>
+              <button type="submit" class="btn btn-sm btn-warning text-nowrap fw-semibold">Thanh toán</button>
+            </div>
+          </form>
+
+          <form th:if="${o.dh.trangThai == 'DANG_GIAO'}"
+                th:action="@{/toi/don-hang/{id}/nhan-hang(id=${o.dh.maDH})}" method="post">
+            <button type="submit" class="btn btn-success btn-sm w-100 fw-semibold">Xác nhận đã nhận hàng</button>
+          </form>
+
+          <div th:if="${o.dh.trangThai == 'HOAN_TAT' and o.danhGia == null}" class="border rounded p-2 bg-light">
+            <form th:action="@{/toi/don-hang/{id}/danh-gia(id=${o.dh.maDH})}" method="post">
+              <div class="small fw-semibold mb-1">Đánh giá đơn hàng</div>
+              <select name="soSao" class="form-select form-select-sm mb-2" required>
+                <option value="5">5 sao - Rất hài lòng</option>
+                <option value="4">4 sao - Hài lòng</option>
+                <option value="3">3 sao - Bình thường</option>
+                <option value="2">2 sao - Chưa hài lòng</option>
+                <option value="1">1 sao - Không hài lòng</option>
+              </select>
+              <textarea name="noiDung" class="form-control form-control-sm mb-2" rows="2" placeholder="Nhận xét (không bắt buộc)"></textarea>
+              <button type="submit" class="btn btn-sm btn-antique w-100">Gửi đánh giá</button>
+            </form>
+          </div>
+
+          <div th:if="${o.danhGia != null}" class="alert alert-success py-2 px-3 mb-0 small">
+            <div><strong>Đã đánh giá:</strong> <span th:text="${o.danhGia.soSao} + ' / 5 sao'"></span></div>
+            <div th:if="${o.danhGia.noiDung != null}" th:text="${o.danhGia.noiDung}"></div>
+          </div>
+
+          <div th:if="${o.dh.trangThai == 'DA_THANH_TOAN' or o.dh.trangThai == 'DA_DONG_GOI'}"
+               class="text-muted small text-center">
+            Đơn hàng đang được xử lý.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

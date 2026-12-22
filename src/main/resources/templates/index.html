@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Trang chủ')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+      <h2 class="mb-0 fw-bold">Phiên đấu giá đồ cổ</h2>
+      <p class="text-muted mb-0" th:if="${selectedDmName != null}">
+        Đang lọc danh mục: <strong th:text="${selectedDmName}"></strong> (gồm cả danh mục con)
+      </p>
+    </div>
+    <form th:action="@{/}" method="get" class="d-flex align-items-center gap-2">
+      <select name="dm" class="form-select form-select-sm" style="min-width:220px">
+        <option value="">-- Tất cả danh mục --</option>
+        <option th:each="n : ${cats}"
+                th:value="${n.dm.maDM}"
+                th:selected="${selectedDm != null and selectedDm == n.dm.maDM}"
+                th:text="${n.indent()}"></option>
+      </select>
+      <button type="submit" class="btn btn-sm btn-antique">Lọc</button>
+      <a th:if="${selectedDm != null}" th:href="@{/}" class="btn btn-sm btn-outline-secondary">Xoá lọc</a>
+    </form>
+  </div>
+
+  <div th:if="${#lists.isEmpty(list)}" class="card-antique p-5 text-center text-muted">
+    Hiện chưa có phiên đấu giá nào trong danh mục này.
+  </div>
+
+  <div class="row g-4" th:unless="${#lists.isEmpty(list)}">
+    <div class="col-md-6 col-lg-4" th:each="c : ${list}">
+      <div class="card-antique card-link-hover h-100 d-flex flex-column">
+        <a th:href="@{/phien/{id}(id=${c.phien.maPhien})}">
+          <img th:src="${c.anhChinh}" th:alt="${c.vp.tenVP}" class="thumb-img"
+               onerror="this.src='/img/default.svg'">
+        </a>
+        <div class="p-3 d-flex flex-column flex-grow-1">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <span class="badge bg-light text-dark border" th:text="${c.tenDM}"></span>
+            <span class="badge" th:classappend="${fmt.badgePhien(c.phien.trangThai)}"
+                  th:text="${fmt.ttPhien(c.phien.trangThai)}"></span>
+          </div>
+          <h5 class="fw-bold mb-1">
+            <a th:href="@{/phien/{id}(id=${c.phien.maPhien})}" class="text-decoration-none text-dark"
+               th:text="${c.vp.tenVP}"></a>
+          </h5>
+          <div class="small text-muted mb-2" th:if="${c.vp.nienDai != null}">
+            Niên đại: <span th:text="${c.vp.nienDai}"></span>
+          </div>
+          <div class="mt-auto pt-2 border-top">
+            <div class="d-flex justify-content-between align-items-baseline">
+              <span class="small text-muted">Giá hiện tại</span>
+              <span class="fs-5 price-highlight" th:text="${fmt.vnd(c.phien.giaHT)}"></span>
+            </div>
+            <div class="d-flex justify-content-between small text-muted mb-2">
+              <span>Khởi điểm: <span th:text="${fmt.vnd(c.phien.giaKD)}"></span></span>
+              <span th:text="${c.soLuot} + ' lượt đặt'"></span>
+            </div>
+            <div class="small text-muted mb-3">
+              <div>Bắt đầu: <span th:text="${fmt.dtm(c.phien.batDau)}"></span></div>
+              <div>Kết thúc: <span th:text="${fmt.dtm(c.phien.ketThuc)}"></span></div>
+            </div>
+            <a th:href="@{/phien/{id}(id=${c.phien.maPhien})}" class="btn btn-antique btn-sm w-100">Xem chi tiết</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

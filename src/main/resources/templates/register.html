@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Đăng ký tài khoản')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+      <div class="card-antique p-4">
+        <h3 class="fw-bold text-center mb-3">Đăng ký người dùng</h3>
+        <form th:action="@{/register}" th:object="${form}" method="post" novalidate>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Tên đăng nhập *</label>
+              <input type="text" th:field="*{tenDN}" class="form-control" required>
+              <div class="text-danger small" th:errors="*{tenDN}"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Mật khẩu *</label>
+              <input type="password" th:field="*{matKhau}" class="form-control" required>
+              <div class="text-danger small" th:errors="*{matKhau}"></div>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Họ và tên *</label>
+              <input type="text" th:field="*{hoTen}" class="form-control" required>
+              <div class="text-danger small" th:errors="*{hoTen}"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Email *</label>
+              <input type="email" th:field="*{email}" class="form-control" required>
+              <div class="text-danger small" th:errors="*{email}"></div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Số điện thoại *</label>
+              <input type="text" th:field="*{sdt}" class="form-control" required>
+              <div class="text-danger small" th:errors="*{sdt}"></div>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Địa chỉ *</label>
+              <input type="text" th:field="*{diaChi}" class="form-control" required>
+              <div class="text-danger small" th:errors="*{diaChi}"></div>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-antique w-100 mt-4">Đăng ký tài khoản</button>
+        </form>
+        <div class="text-center small mt-3">
+          Đã có tài khoản? <a th:href="@{/login}">Đăng nhập</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

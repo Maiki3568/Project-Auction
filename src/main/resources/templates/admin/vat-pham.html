@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quản lý vật phẩm')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container">
+  <h2 class="fw-bold mb-3">Quản lý vật phẩm</h2>
+
+  <div th:if="${me.hasRole('QUAN_TRI') and form != null}" class="card-antique p-3 mb-4">
+    <h5 class="fw-bold mb-3" th:text="${form.maVP == null ? 'Thêm vật phẩm mới' : 'Sửa vật phẩm #' + form.maVP}"></h5>
+    <form th:action="@{/admin/vat-pham/luu}" th:object="${form}" method="post" novalidate>
+      <input type="hidden" th:field="*{maVP}">
+      <div class="row g-3">
+        <div class="col-md-5">
+          <label class="form-label">Tên vật phẩm *</label>
+          <input type="text" th:field="*{tenVP}" class="form-control" required>
+          <div class="text-danger small" th:errors="*{tenVP}"></div>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Danh mục *</label>
+          <select th:field="*{maDM}" class="form-select" required>
+            <option value="">-- Chọn danh mục --</option>
+            <option th:each="n : ${cats}" th:value="${n.dm.maDM}" th:text="${n.indent()}"></option>
+          </select>
+          <div class="text-danger small" th:errors="*{maDM}"></div>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Niên đại</label>
+          <input type="text" th:field="*{nienDai}" class="form-control">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Tình trạng</label>
+          <input type="text" th:field="*{tinhTrang}" class="form-control">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Mô tả</label>
+          <textarea th:field="*{moTa}" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Đường dẫn hình ảnh (mỗi dòng 1 đường dẫn)</label>
+          <textarea th:field="*{dsAnh}" class="form-control" rows="2" placeholder="/img/vp1.svg&#10;/img/vp2.svg"></textarea>
+        </div>
+      </div>
+      <div class="mt-3 d-flex gap-2">
+        <button type="submit" class="btn btn-antique">Lưu vật phẩm</button>
+        <a th:if="${form.maVP != null}" th:href="@{/admin/vat-pham}" class="btn btn-outline-secondary">Huỷ sửa</a>
+      </div>
+    </form>
+  </div>
+
+  <div th:if="${me.hasRole('GIAM_DINH') and gdTarget != null}" class="card-antique p-3 mb-4 border-primary">
+    <h5 class="fw-bold mb-3">Giám định vật phẩm #<span th:text="${gdTarget.maVP}"></span>: <span th:text="${gdTarget.tenVP}"></span></h5>
+    <form th:action="@{/admin/vat-pham/{id}/giam-dinh(id=${gdTarget.maVP})}" th:object="${gdForm}" method="post">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Niên đại</label>
+          <input type="text" th:field="*{nienDai}" class="form-control">
+        </div>
+        <div class="col-md-8">
+          <label class="form-label">Tình trạng</label>
+          <input type="text" th:field="*{tinhTrang}" class="form-control">
+        </div>
+      </div>
+      <div class="mt-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Lưu kết quả giám định</button>
+        <a th:href="@{/admin/vat-pham}" class="btn btn-outline-secondary">Huỷ</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="card-antique p-3">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Vật phẩm</th>
+            <th>Danh mục</th>
+            <th>Niên đại / Tình trạng</th>
+            <th>Trạng thái</th>
+            <th>Người duyệt</th>
+            <th class="text-end">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="item : ${list}">
+            <td th:text="${item.vp.maVP}"></td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <img th:src="${item.anhChinh()}" style="width:56px;height:42px;object-fit:cover;border-radius:6px"
+                     onerror="this.src='/img/default.svg'">
+                <div>
+                  <div class="fw-semibold" th:text="${item.vp.tenVP}"></div>
+                  <div class="small text-muted" th:text="${#lists.size(item.anh)} + ' ảnh'"></div>
+                </div>
+              </div>
+            </td>
+            <td th:text="${item.tenDM}"></td>
+            <td class="small">
+              <div><strong>Niên đại:</strong> <span th:text="${item.vp.nienDai ?: '—'}"></span></div>
+              <div><strong>Tình trạng:</strong> <span th:text="${item.vp.tinhTrang ?: '—'}"></span></div>
+            </td>
+            <td>
+              <span class="badge" th:classappend="${fmt.badgeVp(item.vp.trangThai)}"
+                    th:text="${fmt.ttVp(item.vp.trangThai)}"></span>
+            </td>
+            <td class="small text-muted" th:text="${item.tenNVDuyet ?: '—'}"></td>
+            <td class="text-end text-nowrap">
+              <a th:if="${me.hasRole('QUAN_TRI') and item.canEditAdmin()}"
+                 th:href="@{/admin/vat-pham(edit=${item.vp.maVP})}"
+                 class="btn btn-sm btn-outline-primary">Sửa</a>
+              <span th:if="${me.hasRole('QUAN_TRI') and !item.canEditAdmin()}" class="small text-muted">Khoá sửa</span>
+
+              <a th:if="${me.hasRole('GIAM_DINH') and item.canGiamDinh()}"
+                 th:href="@{/admin/vat-pham(gd=${item.vp.maVP})}"
+                 class="btn btn-sm btn-outline-info">Giám định</a>
+
+              <form th:if="${me.hasRole('DUYET') and item.vp.trangThai == 'CHO_DUYET'}"
+                    th:action="@{/admin/vat-pham/{id}/duyet(id=${item.vp.maVP})}" method="post" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-success">Duyệt</button>
+              </form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

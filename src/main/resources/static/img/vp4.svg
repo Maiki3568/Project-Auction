@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" role="img" aria-label="Đĩa sứ men ngọc">
+  <rect width="600" height="450" fill="#ebf3ef"/>
+  <ellipse cx="300" cy="242" rx="158" ry="132" fill="#2d5a4c" opacity="0.14"/>
+  <circle cx="300" cy="214" r="142" fill="#9bc5b5" stroke="#2d5a4c" stroke-width="4"/>
+  <circle cx="300" cy="214" r="118" fill="#b7d8cb" stroke="#4f8270" stroke-width="2.5"/>
+  <circle cx="300" cy="214" r="76" fill="#cfe6dc" stroke="#3c6e5d" stroke-width="2.5"/>
+  <path d="M300 156 C318 176 318 252 300 272 C282 252 282 176 300 156 Z" fill="#5a9480" opacity="0.55"/>
+  <path d="M242 214 C262 196 338 196 358 214 C338 232 262 232 242 214 Z" fill="#5a9480" opacity="0.45"/>
+  <circle cx="300" cy="214" r="16" fill="#3c6e5d" opacity="0.5"/>
+  <text x="300" y="418" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="22" font-weight="600" fill="#2d5a4c">Đĩa sứ men ngọc • Thế kỷ 17</text>
+</svg>

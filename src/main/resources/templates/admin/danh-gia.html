@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Xem đánh giá')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container">
+  <h2 class="fw-bold mb-3">Đánh giá của khách hàng</h2>
+  <div class="card-antique p-3">
+    <div th:if="${#lists.isEmpty(list)}" class="text-center text-muted py-4">
+      Chưa có đánh giá nào.
+    </div>
+    <div class="table-responsive" th:unless="${#lists.isEmpty(list)}">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Đơn hàng / Vật phẩm</th>
+            <th>Người mua</th>
+            <th>Số sao</th>
+            <th>Nội dung</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="r : ${list}">
+            <td th:text="${r.dg.maDG}"></td>
+            <td>
+              <div class="fw-semibold" th:text="${r.tenVP}"></div>
+              <div class="small text-muted" th:text="'Đơn #' + ${r.maDH} + ' • Phiên #' + ${r.maPhien}"></div>
+            </td>
+            <td>
+              <div th:text="${r.tenNguoiDG}"></div>
+              <div class="small text-muted" th:text="${r.tenDN}"></div>
+            </td>
+            <td>
+              <span class="badge bg-warning text-dark" th:text="${r.dg.soSao} + ' / 5 ★'"></span>
+            </td>
+            <td th:text="${r.dg.noiDung ?: '—'}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

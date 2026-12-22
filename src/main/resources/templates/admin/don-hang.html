@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quản lý đơn hàng')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container">
+  <h2 class="fw-bold mb-3">Quản lý đơn hàng</h2>
+  <div class="card-antique p-3">
+    <div th:if="${#lists.isEmpty(list)}" class="text-center text-muted py-4">Chưa có đơn hàng nào.</div>
+    <div class="table-responsive" th:unless="${#lists.isEmpty(list)}">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Vật phẩm</th>
+            <th>Người mua</th>
+            <th class="text-end">Tổng / Cọc / Còn lại</th>
+            <th>Trạng thái</th>
+            <th>Vận chuyển</th>
+            <th class="text-end">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="o : ${list}">
+            <td th:text="${o.dh.maDH}"></td>
+            <td>
+              <div class="fw-semibold" th:text="${o.tenVP}"></div>
+              <div class="small text-muted" th:text="'Phiên #' + ${o.maPhien}"></div>
+            </td>
+            <td class="small">
+              <div class="fw-semibold" th:text="${o.tenNguoiMua}"></div>
+              <div class="text-muted" th:text="${o.sdt} + ' • ' + ${o.diaChi}"></div>
+            </td>
+            <td class="text-end small">
+              <div><strong>Tổng:</strong> <span th:text="${fmt.vnd(o.dh.tongTien)}"></span></div>
+              <div>Cọc: <span th:text="${fmt.vnd(o.tienCoc)}"></span></div>
+              <div>Còn: <span th:text="${fmt.vnd(o.conLai)}"></span></div>
+            </td>
+            <td>
+              <span class="badge" th:classappend="${fmt.badgeDh(o.dh.trangThai)}"
+                    th:text="${fmt.ttDh(o.dh.trangThai)}"></span>
+            </td>
+            <td class="small">
+              <div th:if="${o.dh.donViVC != null}">
+                <div th:text="${o.dh.donViVC}"></div>
+                <code th:text="${o.dh.maVanDon}"></code>
+              </div>
+              <span th:if="${o.dh.donViVC == null}" class="text-muted">—</span>
+            </td>
+            <td class="text-end" style="min-width:260px">
+              <form th:if="${me.hasRole('DONG_GOI') and o.dh.trangThai == 'DA_THANH_TOAN'}"
+                    th:action="@{/admin/don-hang/{id}/dong-goi(id=${o.dh.maDH})}" method="post">
+                <button type="submit" class="btn btn-sm btn-primary">Xác nhận đóng gói</button>
+              </form>
+
+              <form th:if="${me.hasRole('VAN_CHUYEN') and o.dh.trangThai == 'DA_DONG_GOI'}"
+                    th:action="@{/admin/don-hang/{id}/giao-hang(id=${o.dh.maDH})}" method="post"
+                    class="d-flex flex-column gap-1">
+                <input type="text" name="donViVC" class="form-control form-control-sm" placeholder="Đơn vị vận chuyển" required>
+                <div class="d-flex gap-1">
+                  <input type="text" name="maVanDon" class="form-control form-control-sm" placeholder="Mã vận đơn" required>
+                  <button type="submit" class="btn btn-sm btn-success text-nowrap">Giao hàng</button>
+                </div>
+              </form>
+
+              <span th:if="${me.hasRole('CSKH')}" class="small text-muted">Chỉ xem</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

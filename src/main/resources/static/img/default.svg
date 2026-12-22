@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" role="img" aria-label="Đồ cổ">
+  <rect width="600" height="450" fill="#f0ebe3"/>
+  <rect x="40" y="40" width="520" height="370" rx="14" fill="none" stroke="#b89f7d" stroke-width="3" stroke-dasharray="10 8"/>
+  <circle cx="300" cy="195" r="64" fill="#e2d7c5" stroke="#8a6d46" stroke-width="3"/>
+  <path d="M272 206 L300 162 L328 206 Z" fill="#8a6d46" opacity="0.65"/>
+  <circle cx="318" cy="176" r="10" fill="#c9a35d"/>
+  <text x="300" y="305" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="24" font-weight="600" fill="#6e5638">Chưa có hình ảnh</text>
+  <text x="300" y="336" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="16" fill="#8a6d46">Đấu Giá Đồ Cổ</text>
+</svg>

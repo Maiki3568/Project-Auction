@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quản lý nhân viên')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container">
+  <h2 class="fw-bold mb-3">Quản lý nhân viên</h2>
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="card-antique p-3">
+        <h5 class="fw-bold mb-3" th:text="${form.maNV == null ? 'Thêm nhân viên' : 'Sửa nhân viên #' + form.maNV}"></h5>
+        <form th:action="@{/admin/nhan-vien/luu}" th:object="${form}" method="post" novalidate>
+          <input type="hidden" th:field="*{maNV}">
+          <div class="mb-3">
+            <label class="form-label">Họ và tên *</label>
+            <input type="text" th:field="*{hoTen}" class="form-control" required>
+            <div class="text-danger small" th:errors="*{hoTen}"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Tài khoản *</label>
+            <input type="text" th:field="*{taiKhoan}" class="form-control" required>
+            <div class="text-danger small" th:errors="*{taiKhoan}"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" th:text="${form.maNV == null ? 'Mật khẩu *' : 'Mật khẩu mới (để trống nếu giữ nguyên)'}"></label>
+            <input type="password" th:field="*{matKhau}" class="form-control">
+            <div class="text-danger small" th:errors="*{matKhau}"></div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Chức vụ (1 chức vụ) *</label>
+            <select th:field="*{chucVu}" class="form-select" required>
+              <option value="">-- Chọn chức vụ --</option>
+              <option th:each="r : ${roles}" th:value="${r}" th:text="${fmt.cv(r)}"></option>
+            </select>
+            <div class="text-danger small" th:errors="*{chucVu}"></div>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-antique">Lưu</button>
+            <a th:if="${form.maNV != null}" th:href="@{/admin/nhan-vien}" class="btn btn-outline-secondary">Huỷ sửa</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="card-antique p-3">
+        <h5 class="fw-bold mb-3">Danh sách nhân viên</h5>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Họ và tên</th>
+                <th>Tài khoản</th>
+                <th>Chức vụ</th>
+                <th class="text-end"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="nv : ${list}">
+                <td th:text="${nv.maNV}"></td>
+                <td class="fw-semibold" th:text="${nv.hoTen}"></td>
+                <td><code th:text="${nv.taiKhoan}"></code></td>
+                <td><span class="badge bg-secondary" th:text="${fmt.cv(nv.chucVu)}"></span></td>
+                <td class="text-end">
+                  <a th:href="@{/admin/nhan-vien(edit=${nv.maNV})}" class="btn btn-sm btn-outline-primary">Sửa</a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

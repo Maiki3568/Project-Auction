@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" role="img" aria-label="Lư hương đồng">
+  <defs>
+    <linearGradient id="br" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#6b4e24"/>
+      <stop offset="45%" stop-color="#c49a45"/>
+      <stop offset="100%" stop-color="#5c411c"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="450" fill="#f4eee2"/>
+  <ellipse cx="300" cy="364" rx="122" ry="18" fill="#4f3818" opacity="0.18"/>
+  <path d="M286 92 C286 70 314 70 314 92 L322 114 L278 114 Z" fill="url(#br)" stroke="#4a3314" stroke-width="3"/>
+  <path d="M214 166 C214 114 386 114 386 166 Z" fill="url(#br)" stroke="#4a3314" stroke-width="3.5"/>
+  <path d="M214 188 L176 172 C164 168 158 190 172 204 L212 224 Z" fill="url(#br)" stroke="#4a3314" stroke-width="3"/>
+  <path d="M386 188 L424 172 C436 168 442 190 428 204 L388 224 Z" fill="url(#br)" stroke="#4a3314" stroke-width="3"/>
+  <ellipse cx="300" cy="238" rx="96" ry="72" fill="url(#br)" stroke="#4a3314" stroke-width="4"/>
+  <rect x="210" y="170" width="180" height="20" rx="6" fill="#8b672d" stroke="#4a3314" stroke-width="3"/>
+  <path d="M234 294 L220 356 L248 356 L262 300 Z" fill="#6b4e24" stroke="#4a3314" stroke-width="3"/>
+  <path d="M366 294 L380 356 L352 356 L338 300 Z" fill="#6b4e24" stroke="#4a3314" stroke-width="3"/>
+  <rect x="290" y="302" width="20" height="58" rx="4" fill="#6b4e24" stroke="#4a3314" stroke-width="3"/>
+  <text x="300" y="418" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="22" font-weight="600" fill="#5c411c">Lư hương đồng • Thế kỷ 19</text>
+</svg>

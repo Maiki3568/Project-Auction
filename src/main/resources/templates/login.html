@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Đăng nhập')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-md-5 col-lg-4">
+      <div class="card-antique p-4">
+        <h3 class="fw-bold text-center mb-3">Đăng nhập</h3>
+        <div th:if="${param.error}" class="alert alert-danger py-2 small">
+          Tên đăng nhập hoặc mật khẩu không đúng.
+        </div>
+        <div th:if="${param.logout}" class="alert alert-info py-2 small">
+          Bạn đã đăng xuất thành công.
+        </div>
+        <form th:action="@{/login}" method="post">
+          <div class="mb-3">
+            <label class="form-label">Tên đăng nhập / Tài khoản</label>
+            <input type="text" name="username" class="form-control" required autofocus>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Mật khẩu</label>
+            <input type="password" name="password" class="form-control" required>
+          </div>
+          <button type="submit" class="btn btn-antique w-100">Đăng nhập</button>
+        </form>
+        <div class="text-center small mt-3">
+          Chưa có tài khoản? <a th:href="@{/register}">Đăng ký ngay</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

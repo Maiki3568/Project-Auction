@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" role="img" aria-label="Bình gốm hoa lam">
+  <defs>
+    <linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f5f0e6"/>
+      <stop offset="100%" stop-color="#dce4ee"/>
+    </linearGradient>
+    <linearGradient id="vase" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f8fbff"/>
+      <stop offset="50%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#cdd8e6"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="450" fill="url(#bg1)"/>
+  <ellipse cx="300" cy="368" rx="115" ry="18" fill="#1e3a5f" opacity="0.16"/>
+  <path d="M262 96 L338 96 L332 130 C355 150 388 188 386 242 C384 300 348 340 330 362 L270 362 C252 340 216 300 214 242 C212 188 245 150 268 130 Z" fill="url(#vase)" stroke="#1e3a5f" stroke-width="4"/>
+  <ellipse cx="300" cy="96" rx="42" ry="10" fill="#eef4fa" stroke="#1e3a5f" stroke-width="4"/>
+  <path d="M250 156 Q300 172 350 156" fill="none" stroke="#1e4b8f" stroke-width="5"/>
+  <path d="M222 252 Q260 205 300 232 Q340 205 378 252" fill="none" stroke="#1e4b8f" stroke-width="6"/>
+  <circle cx="300" cy="248" r="28" fill="#2b6cb0" opacity="0.22" stroke="#1e4b8f" stroke-width="3"/>
+  <path d="M300 218 C312 232 312 264 300 278 C288 264 288 232 300 218 Z" fill="#1e4b8f" opacity="0.65"/>
+  <path d="M266 248 C282 236 318 236 334 248 C318 260 282 260 266 248 Z" fill="#1e4b8f" opacity="0.5"/>
+  <path d="M248 320 Q300 338 352 320" fill="none" stroke="#1e4b8f" stroke-width="5"/>
+  <text x="300" y="418" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="22" font-weight="600" fill="#1e3a5f">Bình gốm hoa lam • Thế kỷ 18</text>
+</svg>

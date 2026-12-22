@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" role="img" aria-label="Tranh sơn mài phố cổ">
+  <rect width="600" height="450" fill="#efe4d2"/>
+  <rect x="85" y="48" width="430" height="316" rx="6" fill="#4a2c1a"/>
+  <rect x="108" y="70" width="384" height="272" fill="#2b1b12"/>
+  <circle cx="395" cy="138" r="34" fill="#d9a441"/>
+  <path d="M108 260 L190 210 L240 245 L240 342 L108 342 Z" fill="#6e2e1f"/>
+  <path d="M225 342 L225 220 L315 190 L350 225 L350 342 Z" fill="#8b3e24"/>
+  <path d="M335 342 L335 235 L425 205 L492 248 L492 342 Z" fill="#5b2618"/>
+  <rect x="150" y="255" width="32" height="45" fill="#d9a441" opacity="0.8"/>
+  <rect x="262" y="242" width="38" height="52" fill="#d9a441" opacity="0.85"/>
+  <rect x="382" y="258" width="30" height="42" fill="#d9a441" opacity="0.75"/>
+  <path d="M108 312 Q290 296 492 318 L492 342 L108 342 Z" fill="#1e120c"/>
+  <text x="300" y="418" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="22" font-weight="600" fill="#4a2c1a">Tranh sơn mài phố cổ • Đầu thế kỷ 20</text>
+</svg>
