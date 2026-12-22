@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Đấu giá đồ cổ trực tuyến (Java 21 + Spring Boot 4.1.4 + SQL Server)
 
 Ứng dụng web đấu giá đồ cổ trực tuyến dùng **Spring Boot 4.1.4**, **Thymeleaf**, **Spring Security**, **Spring Data JPA** (đọc dữ liệu), **JdbcTemplate** (gọi thủ tục SQL Server `usp_...`), **Bootstrap 5** và **Microsoft SQL Server**.
@@ -252,3 +253,7 @@ SELECT t.TrangThai FROM ThanhToan t JOIN DangKy d ON d.MaDK = t.MaDK
 - Trạng thái đơn hàng gồm 5 bước; người mua xác nhận đã nhận hàng.
 - Quản trị viên tạo/huỷ phiên.
 - **Chưa xử lý:** người thắng không thanh toán (đề không quy định); đơn giữ `CHO_THANH_TOAN`.
+=======
+# Project-Auction
+pj4
+>>>>>>> 3182d4dea34c0eba09bdde95f54cecf848e36ef3
