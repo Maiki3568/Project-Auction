@@ -6,6 +6,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import vn.daugia.config.AuthUser;
 import vn.daugia.dto.GiamDinhForm;
@@ -13,19 +14,25 @@ import vn.daugia.dto.VatPhamForm;
 import vn.daugia.entity.VatPham;
 import vn.daugia.service.BizException;
 import vn.daugia.service.DanhMucService;
+import vn.daugia.service.MediaStorageService;
 import vn.daugia.service.SpDao;
 import vn.daugia.service.VatPhamService;
+
+import java.util.List;
 
 @Controller
 @RequestMapping("/admin/vat-pham")
 public class AdminVatPhamController {
     private final VatPhamService vpService;
     private final DanhMucService dmService;
+    private final MediaStorageService mediaService;
     private final SpDao spDao;
 
-    public AdminVatPhamController(VatPhamService vpService, DanhMucService dmService, SpDao spDao) {
+    public AdminVatPhamController(VatPhamService vpService, DanhMucService dmService,
+                                  MediaStorageService mediaService, SpDao spDao) {
         this.vpService = vpService;
         this.dmService = dmService;
+        this.mediaService = mediaService;
         this.spDao = spDao;
     }
 
@@ -56,6 +63,7 @@ public class AdminVatPhamController {
     @PostMapping("/luu")
     public String save(@Valid @ModelAttribute("form") VatPhamForm f,
                        BindingResult br,
+                       @RequestParam(value = "files", required = false) MultipartFile[] files,
                        Model m,
                        RedirectAttributes ra) {
         if (br.hasErrors()) {
@@ -64,7 +72,8 @@ public class AdminVatPhamController {
             return "admin/vat-pham";
         }
         try {
-            vpService.saveByAdmin(f);
+            List<String> uploaded = mediaService.storeImages(files);
+            vpService.saveByAdmin(f, uploaded);
             ra.addFlashAttribute("ok", f.getMaVP() == null ? "Thêm vật phẩm thành công!" : "Cập nhật vật phẩm thành công!");
             return "redirect:/admin/vat-pham";
         } catch (BizException ex) {

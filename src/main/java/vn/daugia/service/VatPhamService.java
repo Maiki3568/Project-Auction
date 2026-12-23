@@ -8,10 +8,12 @@ import vn.daugia.dto.VatPhamForm;
 import vn.daugia.entity.DanhMuc;
 import vn.daugia.entity.HinhAnh;
 import vn.daugia.entity.NhanVien;
+import vn.daugia.entity.PhienDauGia;
 import vn.daugia.entity.VatPham;
 import vn.daugia.repo.DanhMucRepo;
 import vn.daugia.repo.HinhAnhRepo;
 import vn.daugia.repo.NhanVienRepo;
+import vn.daugia.repo.PhienRepo;
 import vn.daugia.repo.VatPhamRepo;
 
 import java.util.*;
@@ -30,16 +32,77 @@ public class VatPhamService {
         }
     }
 
+    public record PublicDetail(VatPham vp, String tenDM, String tenNVDuyet, List<String> anh, List<PhienDauGia> sessions) {
+        public String anhChinh() {
+            return anh.isEmpty() ? "/img/default.svg" : anh.get(0);
+        }
+        public PhienDauGia activeSession() {
+            return sessions.stream()
+                    .filter(p -> "DANG_DIEN_RA".equals(p.getTrangThai()) || "CHUA_DIEN_RA".equals(p.getTrangThai()))
+                    .findFirst().orElse(null);
+        }
+    }
+
     private final VatPhamRepo vpRepo;
     private final HinhAnhRepo haRepo;
     private final DanhMucRepo dmRepo;
     private final NhanVienRepo nvRepo;
+    private final PhienRepo phienRepo;
+    private final DanhMucService dmService;
 
-    public VatPhamService(VatPhamRepo vpRepo, HinhAnhRepo haRepo, DanhMucRepo dmRepo, NhanVienRepo nvRepo) {
+    public VatPhamService(VatPhamRepo vpRepo, HinhAnhRepo haRepo, DanhMucRepo dmRepo,
+                          NhanVienRepo nvRepo, PhienRepo phienRepo, DanhMucService dmService) {
         this.vpRepo = vpRepo;
         this.haRepo = haRepo;
         this.dmRepo = dmRepo;
         this.nvRepo = nvRepo;
+        this.phienRepo = phienRepo;
+        this.dmService = dmService;
+    }
+
+    public List<View> search(Integer maDM, String q, String tt) {
+        List<View> all = new ArrayList<>(listAll());
+        if (maDM != null) {
+            Set<Integer> dmIds = dmService.getDescendantIds(maDM);
+            all.removeIf(v -> !dmIds.contains(v.vp().getMaDM()));
+        }
+        if (q != null && !q.isBlank()) {
+            String kw = q.trim().toLowerCase(Locale.ROOT);
+            all.removeIf(v -> {
+                String name = v.vp().getTenVP() != null ? v.vp().getTenVP().toLowerCase(Locale.ROOT) : "";
+                String desc = v.vp().getMoTa() != null ? v.vp().getMoTa().toLowerCase(Locale.ROOT) : "";
+                String era = v.vp().getNienDai() != null ? v.vp().getNienDai().toLowerCase(Locale.ROOT) : "";
+                String cat = v.tenDM() != null ? v.tenDM().toLowerCase(Locale.ROOT) : "";
+                return !(name.contains(kw) || desc.contains(kw) || era.contains(kw) || cat.contains(kw));
+            });
+        }
+        if (tt != null && !tt.isBlank()) {
+            String st = tt.trim();
+            all.removeIf(v -> !st.equals(v.vp().getTrangThai()));
+        }
+        return all;
+    }
+
+    public PublicDetail getPublicDetail(int maVP) {
+        VatPham vp = vpRepo.findById(maVP).orElseThrow(() -> new BizException("Không tìm thấy vật phẩm."));
+        String tenDM = dmRepo.findById(vp.getMaDM()).map(DanhMuc::getTenDM).orElse("");
+        String tenNV = vp.getMaNVDuyet() != null
+                ? nvRepo.findById(vp.getMaNVDuyet()).map(NhanVien::getHoTen).orElse(null)
+                : null;
+        List<String> anh = haRepo.findByMaVPOrderByMaHAAsc(maVP).stream().map(HinhAnh::getDuongDan).toList();
+        if (anh.isEmpty()) anh = List.of("/img/default.svg");
+        List<PhienDauGia> sessions = phienRepo.findByMaVPInOrderByMaPhienDesc(List.of(maVP));
+        return new PublicDetail(vp, tenDM, tenNV, anh, sessions);
+    }
+
+    public Map<Integer, PhienDauGia> findActiveSessionsByVp() {
+        Map<Integer, PhienDauGia> map = new HashMap<>();
+        for (PhienDauGia p : phienRepo.findAllByOrderByMaPhienDesc()) {
+            if ("DANG_DIEN_RA".equals(p.getTrangThai()) || "CHUA_DIEN_RA".equals(p.getTrangThai())) {
+                map.putIfAbsent(p.getMaVP(), p);
+            }
+        }
+        return map;
     }
 
     public List<View> listAll() {
@@ -86,6 +149,11 @@ public class VatPhamService {
 
     @Transactional
     public void saveByAdmin(VatPhamForm f) {
+        saveByAdmin(f, List.of());
+    }
+
+    @Transactional
+    public void saveByAdmin(VatPhamForm f, List<String> uploadedUrls) {
         if (!dmRepo.existsById(f.getMaDM())) {
             throw new BizException("Danh mục không tồn tại.");
         }
@@ -107,21 +175,29 @@ public class VatPhamService {
         vp.setMaDM(f.getMaDM());
         try {
             vp = vpRepo.saveAndFlush(vp);
+            List<String> allUrls = new ArrayList<>();
             if (f.getDsAnh() != null) {
-                haRepo.deleteByMaVP(vp.getMaVP());
-                haRepo.flush();
-                String[] lines = f.getDsAnh().split("\\r?\\n");
-                for (String line : lines) {
+                for (String line : f.getDsAnh().split("\\r?\\n")) {
                     String url = line.trim();
                     if (!url.isEmpty()) {
                         if (url.length() > 500) {
                             throw new BizException("Đường dẫn ảnh tối đa 500 ký tự.");
                         }
-                        HinhAnh ha = new HinhAnh();
-                        ha.setMaVP(vp.getMaVP());
-                        ha.setDuongDan(url);
-                        haRepo.save(ha);
+                        allUrls.add(url);
                     }
+                }
+            }
+            if (uploadedUrls != null && !uploadedUrls.isEmpty()) {
+                allUrls.addAll(uploadedUrls);
+            }
+            if (f.getDsAnh() != null || (uploadedUrls != null && !uploadedUrls.isEmpty())) {
+                haRepo.deleteByMaVP(vp.getMaVP());
+                haRepo.flush();
+                for (String url : allUrls) {
+                    HinhAnh ha = new HinhAnh();
+                    ha.setMaVP(vp.getMaVP());
+                    ha.setDuongDan(url);
+                    haRepo.save(ha);
                 }
             }
         } catch (DataAccessException ex) {

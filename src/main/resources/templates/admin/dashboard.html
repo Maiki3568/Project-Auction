@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Bảng điều khiển nhân viên')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: nav}"></div>
+
+<section class="page-hero page-hero-compact">
+  <div class="container">
+    <span class="eyebrow">Cổng vận hành nội bộ</span>
+    <h1>Bảng Điều Khiển Nhân Viên</h1>
+    <p>
+      Xin chào <strong class="text-white" th:text="${me.hoTen}"></strong> —
+      Vai trò: <span class="badge bg-warning text-dark" th:text="${fmt.cv(me.role)}"></span>
+    </p>
+  </div>
+</section>
+
+<div th:replace="~{fragments/layout :: adminNav('dashboard')}"></div>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<main class="container pb-4">
+  <!-- KPI Grid -->
+  <div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+      <div class="kpi-card">
+        <div class="kpi-icon"><i class="bi bi-gem"></i></div>
+        <div>
+          <div class="kpi-value" th:text="${tongVP}">0</div>
+          <div class="kpi-label">Tổng vật phẩm (<span th:text="${choDuyet}">0</span> chờ duyệt)</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="kpi-card">
+        <div class="kpi-icon gold"><i class="bi bi-hammer"></i></div>
+        <div>
+          <div class="kpi-value" th:text="${phienDangMo}">0</div>
+          <div class="kpi-label">Phiên đang mở (<span th:text="${phienSapMo}">0</span> sắp mở)</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="kpi-card">
+        <div class="kpi-icon red"><i class="bi bi-box-seam"></i></div>
+        <div>
+          <div class="kpi-value" th:text="${dhCanXuLy}">0</div>
+          <div class="kpi-label">Đơn cần xử lý / <span th:text="${tongDH}">0</span> tổng</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <div class="kpi-card">
+        <div class="kpi-icon"><i class="bi bi-cash-stack"></i></div>
+        <div>
+          <div class="kpi-value" style="font-size:18px;" th:text="${fmt.vnd(doanhThu)}">0 ₫</div>
+          <div class="kpi-label">Doanh thu đã thanh toán</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Actions by Role -->
+  <div class="card-antique card-gold-top p-4 mb-4">
+    <h4 class="mb-3" style="font-size:18px;">Lối Tắt Theo Chức Vụ</h4>
+    <div class="d-flex flex-wrap gap-2">
+      <th:block th:if="${me.hasRole('QUAN_TRI')}">
+        <a th:href="@{/admin/phien}" class="btn-forest"><i class="bi bi-hammer"></i> Quản lý phiên</a>
+        <a th:href="@{/admin/vat-pham}" class="btn-gold"><i class="bi bi-gem"></i> Quản lý vật phẩm</a>
+        <a th:href="@{/admin/danh-muc}" class="btn-outline-forest"><i class="bi bi-diagram-3"></i> Danh mục cây</a>
+        <a th:href="@{/admin/nhan-vien}" class="btn-outline-forest"><i class="bi bi-people"></i> Nhân viên</a>
+        <a th:href="@{/admin/nguoi-dung}" class="btn-outline-forest"><i class="bi bi-person-lines-fill"></i> Khách hàng (<span th:text="${tongUser}">0</span>)</a>
+      </th:block>
+      <a th:if="${me.hasRole('DUYET')}" th:href="@{/admin/vat-pham}" class="btn-forest">
+        <i class="bi bi-patch-check"></i> Duyệt vật phẩm (<span th:text="${choDuyet}">0</span> chờ duyệt)
+      </a>
+      <a th:if="${me.hasRole('GIAM_DINH')}" th:href="@{/admin/vat-pham}" class="btn-forest">
+        <i class="bi bi-search"></i> Giám định vật phẩm (<span th:text="${choDuyet}">0</span> chờ xử lý)
+      </a>
+      <a th:if="${me.hasRole('DONG_GOI') or me.hasRole('VAN_CHUYEN')}" th:href="@{/admin/don-hang}" class="btn-forest">
+        <i class="bi bi-box-seam"></i> Xử lý đơn hàng (<span th:text="${dhCanXuLy}">0</span>)
+      </a>
+      <th:block th:if="${me.hasRole('CSKH')}">
+        <a th:href="@{/admin/don-hang}" class="btn-forest"><i class="bi bi-receipt"></i> Theo dõi đơn hàng</a>
+        <a th:href="@{/admin/danh-gia}" class="btn-gold"><i class="bi bi-star"></i> Đánh giá (<span th:text="${tongDG}">0</span>)</a>
+        <a th:href="@{/admin/nguoi-dung}" class="btn-outline-forest"><i class="bi bi-person-lines-fill"></i> Khách hàng</a>
+      </th:block>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Pending Items -->
+    <div class="col-lg-6">
+      <div class="card-antique p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h4 class="mb-0" style="font-size:18px;">Vật Phẩm Chờ Duyệt</h4>
+          <a th:if="${me.hasRole('QUAN_TRI') or me.hasRole('DUYET') or me.hasRole('GIAM_DINH')}"
+             th:href="@{/admin/vat-pham}" class="small text-decoration-underline">Xem tất cả</a>
+        </div>
+        <div th:if="${#lists.isEmpty(pendingItems)}" class="text-muted small py-3 text-center">
+          Không có vật phẩm nào đang chờ duyệt.
+        </div>
+        <div class="vstack gap-2" th:unless="${#lists.isEmpty(pendingItems)}">
+          <div th:each="item : ${pendingItems}" class="d-flex align-items-center gap-3 p-2 border rounded bg-light">
+            <img th:src="${item.anhChinh()}" style="width:52px;height:40px;object-fit:cover;border-radius:4px"
+                 onerror="this.src='/img/default.svg'">
+            <div class="flex-grow-1">
+              <div class="fw-semibold small" th:text="${item.vp.tenVP}"></div>
+              <div class="text-muted" style="font-size:12px;" th:text="${item.tenDM} + ' • ' + (${item.vp.nienDai ?: 'Chưa rõ niên đại'})"></div>
+            </div>
+            <span class="badge bg-warning text-dark">Chờ duyệt</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Sessions -->
+    <div class="col-lg-6">
+      <div class="card-antique p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h4 class="mb-0" style="font-size:18px;">Phiên Đấu Giá Gần Đây</h4>
+          <a th:if="${me.hasRole('QUAN_TRI')}" th:href="@{/admin/phien}" class="small text-decoration-underline">Quản lý phiên</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <tbody>
+              <tr th:each="c : ${recentSessions}">
+                <td>
+                  <a th:href="@{/phien/{id}(id=${c.phien.maPhien})}" class="fw-semibold small" th:text="${c.vp.tenVP}"></a>
+                  <div class="text-muted" style="font-size:11px;" th:text="'Phiên #' + ${c.phien.maPhien} + ' • ' + ${c.soLuot} + ' lượt đặt'"></div>
+                </td>
+                <td class="text-end small fw-bold price-highlight" th:text="${fmt.vnd(c.phien.giaHT)}"></td>
+                <td class="text-end">
+                  <span class="badge" th:classappend="${fmt.badgePhien(c.phien.trangThai)}"
+                        th:text="${fmt.ttPhien(c.phien.trangThai)}"></span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

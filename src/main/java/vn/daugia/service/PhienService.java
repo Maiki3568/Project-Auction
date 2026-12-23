@@ -113,6 +113,35 @@ public class PhienService {
         return cards;
     }
 
+    public List<Card> search(Integer maDM, String q, String tt, String sort) {
+        List<Card> cards = new ArrayList<>(list(maDM));
+        if (q != null && !q.isBlank()) {
+            String kw = q.trim().toLowerCase(Locale.ROOT);
+            cards.removeIf(c -> {
+                String name = c.vp().getTenVP() != null ? c.vp().getTenVP().toLowerCase(Locale.ROOT) : "";
+                String desc = c.vp().getMoTa() != null ? c.vp().getMoTa().toLowerCase(Locale.ROOT) : "";
+                String era = c.vp().getNienDai() != null ? c.vp().getNienDai().toLowerCase(Locale.ROOT) : "";
+                String cat = c.tenDM() != null ? c.tenDM().toLowerCase(Locale.ROOT) : "";
+                return !(name.contains(kw) || desc.contains(kw) || era.contains(kw) || cat.contains(kw));
+            });
+        }
+        if (tt != null && !tt.isBlank()) {
+            String st = tt.trim();
+            cards.removeIf(c -> !st.equals(c.phien().getTrangThai()));
+        }
+        if (sort != null) {
+            switch (sort) {
+                case "gia-cao" -> cards.sort(Comparator.comparing((Card c) -> c.phien().getGiaHT()).reversed());
+                case "gia-thap" -> cards.sort(Comparator.comparing(c -> c.phien().getGiaHT()));
+                case "sap-ket-thuc" -> cards.sort(Comparator.comparingInt((Card c) -> statusOrder(c.phien().getTrangThai()))
+                        .thenComparing(c -> c.phien().getKetThuc()));
+                case "moi-nhat" -> cards.sort(Comparator.comparing((Card c) -> c.phien().getMaPhien()).reversed());
+                default -> { }
+            }
+        }
+        return cards;
+    }
+
     public List<Card> listAllForAdmin() {
         return list(null);
     }

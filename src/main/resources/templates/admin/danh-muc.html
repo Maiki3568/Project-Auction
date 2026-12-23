@@ -2,24 +2,33 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Quản lý danh mục')}"></head>
 <body>
-<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: nav}"></div>
+
+<section class="page-hero page-hero-compact">
+  <div class="container">
+    <span class="eyebrow">Quản trị hệ thống</span>
+    <h1>Quản Lý Danh Mục Đồ Cổ</h1>
+    <p>Tổ chức cây danh mục cha–con. Hệ thống tự động chặn vòng lặp khi chọn danh mục cha.</p>
+  </div>
+</section>
+
+<div th:replace="~{fragments/layout :: adminNav('danh-muc')}"></div>
 <div th:replace="~{fragments/layout :: alerts}"></div>
 
-<div class="container">
-  <h2 class="fw-bold mb-3">Quản lý danh mục</h2>
+<main class="container pb-4">
   <div class="row g-4">
     <div class="col-lg-5">
-      <div class="card-antique p-3">
-        <h5 class="fw-bold mb-3" th:text="${form.maDM == null ? 'Thêm danh mục' : 'Sửa danh mục #' + form.maDM}"></h5>
+      <div class="card-antique card-gold-top p-4">
+        <h4 class="mb-3" style="font-size:19px;" th:text="${form.maDM == null ? 'Thêm danh mục mới' : 'Sửa danh mục #' + form.maDM}"></h4>
         <form th:action="@{/admin/danh-muc/luu}" th:object="${form}" method="post" novalidate>
           <input type="hidden" th:field="*{maDM}">
           <div class="mb-3">
-            <label class="form-label">Tên danh mục *</label>
+            <label class="form-label small fw-bold text-uppercase">Tên danh mục *</label>
             <input type="text" th:field="*{tenDM}" class="form-control" required>
-            <div class="text-danger small" th:errors="*{tenDM}"></div>
+            <div class="text-danger small mt-1" th:errors="*{tenDM}"></div>
           </div>
           <div class="mb-3">
-            <label class="form-label">Danh mục cha</label>
+            <label class="form-label small fw-bold text-uppercase">Danh mục cha</label>
             <select th:field="*{maCha}" class="form-select">
               <option value="">-- Danh mục gốc --</option>
               <option th:each="n : ${nodes}" th:value="${n.dm.maDM}" th:text="${n.indent()}"></option>
@@ -27,29 +36,29 @@
             <div class="form-text">Hệ thống tự chặn chọn chính nó hoặc danh mục con làm cha.</div>
           </div>
           <div class="mb-3">
-            <label class="form-label">Mô tả</label>
+            <label class="form-label small fw-bold text-uppercase">Mô tả</label>
             <textarea th:field="*{moTa}" class="form-control" rows="2"></textarea>
-            <div class="text-danger small" th:errors="*{moTa}"></div>
+            <div class="text-danger small mt-1" th:errors="*{moTa}"></div>
           </div>
           <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-antique">Lưu</button>
-            <a th:if="${form.maDM != null}" th:href="@{/admin/danh-muc}" class="btn btn-outline-secondary">Huỷ sửa</a>
+            <button type="submit" class="btn-forest">Lưu danh mục</button>
+            <a th:if="${form.maDM != null}" th:href="@{/admin/danh-muc}" class="btn-outline-forest">Huỷ sửa</a>
           </div>
         </form>
       </div>
     </div>
 
     <div class="col-lg-7">
-      <div class="card-antique p-3">
-        <h5 class="fw-bold mb-3">Cây danh mục</h5>
+      <div class="card-antique p-4">
+        <h4 class="mb-3" style="font-size:19px;">Cây Danh Mục</h4>
         <div class="table-responsive">
-          <table class="table table-sm table-hover align-middle mb-0">
+          <table class="table table-antique table-sm table-hover align-middle mb-0">
             <thead>
               <tr>
                 <th>#</th>
                 <th>Tên danh mục</th>
                 <th>Danh mục cha</th>
-                <th></th>
+                <th class="text-end">Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -61,7 +70,7 @@
                 </td>
                 <td class="text-muted small" th:text="${n.tenCha ?: '(Gốc)'}"></td>
                 <td class="text-end">
-                  <a th:href="@{/admin/danh-muc(edit=${n.dm.maDM})}" class="btn btn-sm btn-outline-primary">Sửa</a>
+                  <a th:href="@{/admin/danh-muc(edit=${n.dm.maDM})}" class="btn-outline-forest py-1 px-3">Sửa</a>
                 </td>
               </tr>
             </tbody>
@@ -70,7 +79,7 @@
       </div>
     </div>
   </div>
-</div>
+</main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

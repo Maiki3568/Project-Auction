@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Bộ sưu tập hiện vật')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: nav}"></div>
+
+<section class="page-hero text-center">
+  <div class="container">
+    <span class="eyebrow">Bộ sưu tập di sản</span>
+    <h1>Kho Hiện Vật &amp; Đồ Cổ</h1>
+    <p class="mx-auto">Khám phá hồ sơ chi tiết, niên đại, tình trạng bảo quản và trạng thái kiểm định của từng hiện vật trên hệ thống.</p>
+  </div>
+</section>
+
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<main class="container pb-4">
+  <form class="floating-toolbar" method="get" th:action="@{/vat-pham}">
+    <div class="row g-3 align-items-end">
+      <div class="col-lg-5 col-md-6">
+        <label for="q" class="form-label small fw-bold text-uppercase mb-1">Tìm hiện vật</label>
+        <input id="q" type="search" name="q" th:value="${q}" class="form-control"
+               placeholder="Tên hiện vật, mô tả, niên đại...">
+      </div>
+      <div class="col-lg-3 col-md-6">
+        <label for="dm" class="form-label small fw-bold text-uppercase mb-1">Danh mục</label>
+        <select id="dm" name="dm" class="form-select">
+          <option value="">Tất cả danh mục</option>
+          <option th:each="n : ${cats}" th:value="${n.dm.maDM}"
+                  th:selected="${selectedDm != null and selectedDm == n.dm.maDM}"
+                  th:text="${n.indent()}"></option>
+        </select>
+      </div>
+      <div class="col-lg-3 col-md-8">
+        <label for="tt" class="form-label small fw-bold text-uppercase mb-1">Trạng thái vật phẩm</label>
+        <select id="tt" name="tt" class="form-select">
+          <option value="">Tất cả trạng thái</option>
+          <option value="CHO_DUYET" th:selected="${tt == 'CHO_DUYET'}">Chờ duyệt</option>
+          <option value="SAN_SANG" th:selected="${tt == 'SAN_SANG'}">Sẵn sàng đấu giá</option>
+          <option value="DANG_DAU_GIA" th:selected="${tt == 'DANG_DAU_GIA'}">Đang đấu giá</option>
+          <option value="DA_BAN" th:selected="${tt == 'DA_BAN'}">Đã bán</option>
+        </select>
+      </div>
+      <div class="col-lg-1 col-md-4 d-grid">
+        <button type="submit" class="btn-forest" style="height:38px;">Lọc</button>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mt-3" th:if="${rootCats != null and !rootCats.isEmpty()}">
+      <a class="chip" th:classappend="${selectedDm == null} ? 'active' : ''" th:href="@{/vat-pham}">Tất cả</a>
+      <a class="chip" th:each="c : ${rootCats}"
+         th:classappend="${selectedDm != null and selectedDm == c.maDM} ? 'active' : ''"
+         th:href="@{/vat-pham(dm=${c.maDM})}"
+         th:text="${c.tenDM}"></a>
+    </div>
+  </form>
+
+  <div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+    <div class="small text-muted">
+      Tổng cộng <strong class="text-dark" th:text="${#lists.size(list)}">0</strong> hiện vật
+    </div>
+    <a th:if="${selectedDm != null or (q != null and !q.isBlank()) or (tt != null and !tt.isBlank())}"
+       th:href="@{/vat-pham}" class="small text-decoration-underline">Xoá bộ lọc</a>
+  </div>
+
+  <div th:if="${#lists.isEmpty(list)}" class="card-antique p-5 text-center text-muted">
+    Chưa tìm thấy hiện vật nào khớp với bộ lọc hiện tại.
+  </div>
+
+  <div class="row g-4" th:unless="${#lists.isEmpty(list)}">
+    <div class="col-md-6 col-lg-4" th:each="item : ${list}">
+      <article class="item-card">
+        <a class="item-img-wrap" th:href="@{/vat-pham/{id}(id=${item.vp.maVP})}">
+          <span class="item-status-tag" th:classappend="${fmt.tagVp(item.vp.trangThai)}"
+                th:text="${fmt.ttVp(item.vp.trangThai)}"></span>
+          <img th:src="${item.anhChinh()}" th:alt="${item.vp.tenVP}" onerror="this.src='/img/default.svg'">
+        </a>
+        <div class="item-body">
+          <span class="item-cat" th:text="${item.tenDM}"></span>
+          <h3>
+            <a th:href="@{/vat-pham/{id}(id=${item.vp.maVP})}" th:text="${item.vp.tenVP}"></a>
+          </h3>
+          <p class="small text-muted mb-2"
+             th:text="${item.vp.moTa ?: 'Chưa có mô tả chi tiết cho hiện vật này.'}"></p>
+          <div class="item-meta-box">
+            <div class="d-flex justify-content-between small text-muted mb-3">
+              <span><i class="bi bi-hourglass-split me-1"></i><span th:text="${item.vp.nienDai ?: 'Chưa rõ'}"></span></span>
+              <span><i class="bi bi-shield-check me-1"></i><span th:text="${item.vp.tinhTrang ?: 'Đang cập nhật'}"></span></span>
+            </div>
+            <div class="d-flex gap-2">
+              <a th:href="@{/vat-pham/{id}(id=${item.vp.maVP})}" class="btn-outline-forest flex-fill">Chi tiết</a>
+              <a th:if="${activeSessionsByVp.containsKey(item.vp.maVP)}"
+                 th:href="@{/phien/{id}(id=${activeSessionsByVp.get(item.vp.maVP).maPhien})}"
+                 class="btn-gold flex-fill">Vào phiên</a>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

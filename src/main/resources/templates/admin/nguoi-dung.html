@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Danh sách khách hàng')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: nav}"></div>
+
+<section class="page-hero page-hero-compact">
+  <div class="container">
+    <span class="eyebrow">Quản lý nội bộ</span>
+    <h1>Danh Sách Khách Hàng</h1>
+    <p>Thông tin thành viên đã đăng ký tham gia hệ thống đấu giá đồ cổ Auctique.</p>
+  </div>
+</section>
+
+<div th:replace="~{fragments/layout :: adminNav('nguoi-dung')}"></div>
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<main class="container pb-4">
+  <div class="card-antique card-gold-top p-3 p-md-4">
+    <div class="table-responsive">
+      <table class="table table-antique table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Họ và tên</th>
+            <th>Tên đăng nhập</th>
+            <th>Liên hệ</th>
+            <th>Địa chỉ</th>
+            <th class="text-center">Phiên ĐK</th>
+            <th class="text-center">Đơn hàng</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="r : ${list}">
+            <td th:text="${r.nd.maND}"></td>
+            <td class="fw-semibold" th:text="${r.nd.hoTen}"></td>
+            <td><code th:text="${r.nd.tenDN}"></code></td>
+            <td class="small">
+              <div th:text="${r.nd.email}"></div>
+              <div class="text-muted" th:text="${r.nd.sdt}"></div>
+            </td>
+            <td class="small" th:text="${r.nd.diaChi}"></td>
+            <td class="text-center"><span class="badge bg-light text-dark border" th:text="${r.soPhienDK}"></span></td>
+            <td class="text-center"><span class="badge bg-success" th:text="${r.soDonHang}"></span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

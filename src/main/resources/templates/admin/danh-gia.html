@@ -1,25 +1,34 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Xem đánh giá')}"></head>
+<head th:replace="~{fragments/layout :: head('Xem đánh giá khách hàng')}"></head>
 <body>
-<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: nav}"></div>
+
+<section class="page-hero page-hero-compact">
+  <div class="container">
+    <span class="eyebrow">Chăm sóc khách hàng</span>
+    <h1>Đánh Giá Của Khách Hàng</h1>
+    <p>Phản hồi và chấm điểm thực tế từ người mua sau khi đơn hàng đã hoàn tất.</p>
+  </div>
+</section>
+
+<div th:replace="~{fragments/layout :: adminNav('danh-gia')}"></div>
 <div th:replace="~{fragments/layout :: alerts}"></div>
 
-<div class="container">
-  <h2 class="fw-bold mb-3">Đánh giá của khách hàng</h2>
-  <div class="card-antique p-3">
-    <div th:if="${#lists.isEmpty(list)}" class="text-center text-muted py-4">
-      Chưa có đánh giá nào.
+<main class="container pb-4">
+  <div class="card-antique card-gold-top p-3 p-md-4">
+    <div th:if="${#lists.isEmpty(list)}" class="text-center text-muted py-5">
+      Chưa có đánh giá nào từ khách hàng.
     </div>
     <div class="table-responsive" th:unless="${#lists.isEmpty(list)}">
-      <table class="table table-hover align-middle mb-0">
+      <table class="table table-antique table-hover align-middle mb-0">
         <thead>
           <tr>
             <th>#</th>
             <th>Đơn hàng / Vật phẩm</th>
             <th>Người mua</th>
             <th>Số sao</th>
-            <th>Nội dung</th>
+            <th>Nội dung nhận xét</th>
           </tr>
         </thead>
         <tbody>
@@ -30,10 +39,10 @@
               <div class="small text-muted" th:text="'Đơn #' + ${r.maDH} + ' • Phiên #' + ${r.maPhien}"></div>
             </td>
             <td>
-              <div th:text="${r.tenNguoiDG}"></div>
+              <div class="fw-semibold" th:text="${r.tenNguoiDG}"></div>
               <div class="small text-muted" th:text="${r.tenDN}"></div>
             </td>
-            <td>
+            <td class="text-nowrap">
               <span class="badge bg-warning text-dark" th:text="${r.dg.soSao} + ' / 5 ★'"></span>
             </td>
             <td th:text="${r.dg.noiDung ?: '—'}"></td>
@@ -42,7 +51,7 @@
       </table>
     </div>
   </div>
-</div>
+</main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

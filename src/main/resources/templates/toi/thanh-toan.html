@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Lịch sử thanh toán')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: nav}"></div>
+
+<section class="page-hero page-hero-compact">
+  <div class="container">
+    <div class="hero-breadcrumb">
+      <a th:href="@{/}">Trang chủ</a> <span>/</span> <span>Lịch sử thanh toán</span>
+    </div>
+    <h1>Lịch Sử Thanh Toán &amp; Hoàn Cọc</h1>
+    <p>Toàn bộ giao dịch đặt cọc phiên đấu giá và thanh toán đơn hàng của tài khoản bạn.</p>
+  </div>
+</section>
+
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<main class="container py-4">
+  <div class="card-antique card-gold-top p-3 p-md-4">
+    <div th:if="${#lists.isEmpty(list)}" class="text-center text-muted py-5">
+      <i class="bi bi-credit-card fs-1 d-block mb-2" style="color:var(--gold-accent);"></i>
+      <p class="mb-0">Bạn chưa có giao dịch thanh toán nào.</p>
+    </div>
+
+    <div class="table-responsive" th:unless="${#lists.isEmpty(list)}">
+      <table class="table table-antique table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Loại giao dịch</th>
+            <th>Nội dung / Hiện vật</th>
+            <th class="text-end">Số tiền</th>
+            <th>Phương thức</th>
+            <th>Trạng thái</th>
+            <th>Thời điểm</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="t : ${list}">
+            <td th:text="'#' + ${t.tt.maTT}"></td>
+            <td>
+              <span th:if="${t.loai == 'DAT_COC'}" class="badge bg-light text-dark border">
+                <i class="bi bi-shield-check me-1"></i>Đặt cọc
+              </span>
+              <span th:if="${t.loai == 'DON_HANG'}" class="badge bg-light text-dark border">
+                <i class="bi bi-bag-check me-1"></i>Đơn hàng
+              </span>
+            </td>
+            <td>
+              <div class="fw-semibold" th:text="${t.tenVP}"></div>
+              <a th:if="${t.loai == 'DAT_COC' and t.refId != null}"
+                 th:href="@{/phien/{id}(id=${t.refId})}"
+                 class="small text-decoration-underline"
+                 th:text="'Phiên #' + ${t.refId}"></a>
+              <a th:if="${t.loai == 'DON_HANG' and t.refId != null}"
+                 th:href="@{/toi/don-hang}"
+                 class="small text-decoration-underline"
+                 th:text="'Đơn hàng #' + ${t.refId}"></a>
+            </td>
+            <td class="text-end fw-bold" th:text="${fmt.vnd(t.tt.soTien)}"></td>
+            <td class="small" th:text="${fmt.pt(t.tt.phuongThuc)}"></td>
+            <td>
+              <span class="badge" th:classappend="${fmt.badgeTt(t.tt.trangThai)}"
+                    th:text="${fmt.ttTt(t.tt.trangThai)}"></span>
+            </td>
+            <td class="small text-muted" th:text="${fmt.dt(t.tt.thoiDiem)}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

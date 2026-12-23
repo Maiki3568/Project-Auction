@@ -134,6 +134,28 @@ public class Fmt {
         };
     }
 
+    public String tagPhien(String s) {
+        if (s == null) return "tag-ended";
+        return switch (s) {
+            case "CHUA_DIEN_RA" -> "tag-upcoming";
+            case "DANG_DIEN_RA" -> "tag-live";
+            case "DA_KET_THUC" -> "tag-ended";
+            case "DA_HUY" -> "tag-cancelled";
+            default -> "tag-ended";
+        };
+    }
+
+    public String tagVp(String s) {
+        if (s == null) return "tag-pending";
+        return switch (s) {
+            case "CHO_DUYET" -> "tag-pending";
+            case "SAN_SANG" -> "tag-ready";
+            case "DANG_DAU_GIA" -> "tag-live";
+            case "DA_BAN" -> "tag-sold";
+            default -> "tag-ended";
+        };
+    }
+
     public String pt(String s) {
         if (s == null) return "";
         return switch (s) {

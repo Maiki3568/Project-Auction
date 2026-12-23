@@ -28,8 +28,12 @@ public class AdminPhienController {
     }
 
     @GetMapping
-    public String list(Model m) {
-        m.addAttribute("list", phienService.listAllForAdmin());
+    public String list(@RequestParam(value = "tt", required = false) String tt,
+                       @RequestParam(value = "q", required = false) String q,
+                       Model m) {
+        m.addAttribute("list", phienService.search(null, q, tt, null));
+        m.addAttribute("tt", tt);
+        m.addAttribute("q", q);
         m.addAttribute("vps", vpService.findSanSang());
         if (!m.containsAttribute("form")) {
             PhienForm f = new PhienForm();

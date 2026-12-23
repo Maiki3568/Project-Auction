@@ -2,88 +2,150 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Đơn hàng của tôi')}"></head>
 <body>
-<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: nav}"></div>
+
+<section class="page-hero page-hero-compact">
+  <div class="container">
+    <div class="hero-breadcrumb">
+      <a th:href="@{/}">Trang chủ</a> <span>/</span> <span>Đơn hàng của tôi</span>
+    </div>
+    <h1>Đơn Hàng Thắng Đấu Giá</h1>
+    <p>Thanh toán phần còn lại (đã trừ tiền cọc), theo dõi đóng gói — vận chuyển, xác nhận nhận hàng và viết đánh giá.</p>
+  </div>
+</section>
+
 <div th:replace="~{fragments/layout :: alerts}"></div>
 
-<div class="container">
-  <h2 class="fw-bold mb-3">Đơn hàng của tôi</h2>
-
-  <div th:if="${#lists.isEmpty(list)}" class="card-antique p-4 text-center text-muted">
-    Bạn chưa có đơn hàng nào.
+<main class="container py-4">
+  <div th:if="${#lists.isEmpty(list)}" class="card-antique p-5 text-center text-muted">
+    <i class="bi bi-bag fs-1 d-block mb-2" style="color:var(--gold-accent);"></i>
+    <p class="mb-3">Bạn chưa có đơn hàng nào.</p>
+    <a th:href="@{/phien}" class="btn-forest">Tham gia đấu giá ngay</a>
   </div>
 
-  <div class="vstack gap-3" th:unless="${#lists.isEmpty(list)}">
-    <div class="card-antique p-3" th:each="o : ${list}">
-      <div class="row g-3 align-items-center">
+  <div class="vstack gap-4" th:unless="${#lists.isEmpty(list)}">
+    <div class="card-antique card-gold-top p-3 p-md-4" th:each="o : ${list}"
+         th:with="step=${o.dh.trangThai == 'CHO_THANH_TOAN' ? 1 : (o.dh.trangThai == 'DA_THANH_TOAN' ? 2 : (o.dh.trangThai == 'DA_DONG_GOI' ? 3 : (o.dh.trangThai == 'DANG_GIAO' ? 4 : 5)))}">
+
+      <!-- 5-Step Progress Bar -->
+      <ul class="order-stepper mb-3">
+        <li class="order-step" th:classappend="${step > 1 ? 'done' : (step == 1 ? 'current' : '')}">
+          <div class="order-step-dot"><i class="bi bi-check" th:if="${step > 1}"></i><span th:if="${step <= 1}">1</span></div>
+          Chờ thanh toán
+        </li>
+        <li class="order-step" th:classappend="${step > 2 ? 'done' : (step == 2 ? 'current' : '')}">
+          <div class="order-step-dot"><i class="bi bi-check" th:if="${step > 2}"></i><span th:if="${step <= 2}">2</span></div>
+          Đã thanh toán
+        </li>
+        <li class="order-step" th:classappend="${step > 3 ? 'done' : (step == 3 ? 'current' : '')}">
+          <div class="order-step-dot"><i class="bi bi-check" th:if="${step > 3}"></i><span th:if="${step <= 3}">3</span></div>
+          Đã đóng gói
+        </li>
+        <li class="order-step" th:classappend="${step > 4 ? 'done' : (step == 4 ? 'current' : '')}">
+          <div class="order-step-dot"><i class="bi bi-check" th:if="${step > 4}"></i><span th:if="${step <= 4}">4</span></div>
+          Đang giao
+        </li>
+        <li class="order-step" th:classappend="${step >= 5 ? 'done' : ''}">
+          <div class="order-step-dot"><i class="bi bi-check" th:if="${step >= 5}"></i><span th:if="${step < 5}">5</span></div>
+          Hoàn tất
+        </li>
+      </ul>
+
+      <div class="row g-3 align-items-center pt-2 border-top">
         <div class="col-md-2">
-          <img th:src="${o.anhChinh}" class="img-fluid rounded" style="max-height:110px;width:100%;object-fit:cover"
+          <img th:src="${o.anhChinh}" class="img-fluid rounded border" style="height:110px;width:100%;object-fit:cover"
                onerror="this.src='/img/default.svg'">
         </div>
         <div class="col-md-6">
-          <div class="d-flex align-items-center gap-2 mb-1">
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
             <span class="badge bg-light text-dark border" th:text="'Đơn #' + ${o.dh.maDH}"></span>
+            <span class="badge bg-light text-dark border" th:text="'Phiên #' + ${o.maPhien}"></span>
             <span class="badge" th:classappend="${fmt.badgeDh(o.dh.trangThai)}"
                   th:text="${fmt.ttDh(o.dh.trangThai)}"></span>
           </div>
-          <h5 class="fw-bold mb-1" th:text="${o.tenVP}"></h5>
-          <div class="small text-muted">
-            Tổng tiền: <strong class="text-dark" th:text="${fmt.vnd(o.dh.tongTien)}"></strong> |
-            Đã cọc: <span th:text="${fmt.vnd(o.tienCoc)}"></span> |
-            Còn phải trả: <strong class="text-danger" th:text="${fmt.vnd(o.conLai)}"></strong>
+          <h4 class="mb-2" style="font-size:20px;color:var(--primary-dark);" th:text="${o.tenVP}"></h4>
+          <div class="row g-2 small">
+            <div class="col-auto">
+              <span class="text-muted">Tổng:</span>
+              <strong th:text="${fmt.vnd(o.dh.tongTien)}"></strong>
+            </div>
+            <div class="col-auto">
+              <span class="text-muted">Đã cọc:</span>
+              <strong style="color:var(--primary-green);" th:text="${fmt.vnd(o.tienCoc)}"></strong>
+            </div>
+            <div class="col-auto">
+              <span class="text-muted">Còn phải trả:</span>
+              <strong class="price-highlight" th:text="${fmt.vnd(o.conLai)}"></strong>
+            </div>
           </div>
-          <div class="small text-muted mt-1" th:if="${o.dh.donViVC != null}">
+          <div class="small text-muted mt-2" th:if="${o.dh.donViVC != null}">
+            <i class="bi bi-truck me-1"></i>
             Vận chuyển: <strong th:text="${o.dh.donViVC}"></strong> — Mã vận đơn: <code th:text="${o.dh.maVanDon}"></code>
           </div>
         </div>
+
         <div class="col-md-4">
+          <!-- Payment Form -->
           <form th:if="${o.dh.trangThai == 'CHO_THANH_TOAN'}"
                 th:action="@{/toi/don-hang/{id}/thanh-toan(id=${o.dh.maDH})}" method="post"
-                class="border rounded p-2 bg-light">
-            <div class="small fw-semibold mb-1">Thanh toán phần còn lại (<span th:text="${fmt.vnd(o.conLai)}"></span>)</div>
+                class="border rounded p-3" style="background:var(--gold-soft);">
+            <div class="small fw-bold mb-2">
+              Thanh toán phần còn lại (<span th:text="${fmt.vnd(o.conLai)}"></span>)
+            </div>
             <div class="d-flex gap-2">
               <select name="pt" class="form-select form-select-sm">
                 <option value="CHUYEN_KHOAN">Chuyển khoản</option>
                 <option value="THE">Thẻ ngân hàng</option>
                 <option value="VI_DIEN_TU">Ví điện tử</option>
               </select>
-              <button type="submit" class="btn btn-sm btn-warning text-nowrap fw-semibold">Thanh toán</button>
+              <button type="submit" class="btn-gold text-nowrap py-1 px-3">Thanh toán</button>
             </div>
           </form>
 
+          <!-- Confirm Delivery -->
           <form th:if="${o.dh.trangThai == 'DANG_GIAO'}"
                 th:action="@{/toi/don-hang/{id}/nhan-hang(id=${o.dh.maDH})}" method="post">
-            <button type="submit" class="btn btn-success btn-sm w-100 fw-semibold">Xác nhận đã nhận hàng</button>
+            <button type="submit" class="btn-forest w-100 py-2">
+              <i class="bi bi-box-seam-fill me-1"></i>Xác nhận đã nhận hàng
+            </button>
           </form>
 
-          <div th:if="${o.dh.trangThai == 'HOAN_TAT' and o.danhGia == null}" class="border rounded p-2 bg-light">
+          <!-- Review Form (once only) -->
+          <div th:if="${o.dh.trangThai == 'HOAN_TAT' and o.danhGia == null}"
+               class="border rounded p-3" style="background:var(--bg-paper);">
             <form th:action="@{/toi/don-hang/{id}/danh-gia(id=${o.dh.maDH})}" method="post">
-              <div class="small fw-semibold mb-1">Đánh giá đơn hàng</div>
-              <select name="soSao" class="form-select form-select-sm mb-2" required>
-                <option value="5">5 sao - Rất hài lòng</option>
-                <option value="4">4 sao - Hài lòng</option>
-                <option value="3">3 sao - Bình thường</option>
-                <option value="2">2 sao - Chưa hài lòng</option>
-                <option value="1">1 sao - Không hài lòng</option>
-              </select>
-              <textarea name="noiDung" class="form-control form-control-sm mb-2" rows="2" placeholder="Nhận xét (không bắt buộc)"></textarea>
-              <button type="submit" class="btn btn-sm btn-antique w-100">Gửi đánh giá</button>
+              <div class="small fw-bold mb-1">Đánh giá đơn hàng (1 lần)</div>
+              <div class="star-rating mb-2">
+                <input type="radio" th:id="'s5-' + ${o.dh.maDH}" name="soSao" value="5" checked><label th:for="'s5-' + ${o.dh.maDH}">★</label>
+                <input type="radio" th:id="'s4-' + ${o.dh.maDH}" name="soSao" value="4"><label th:for="'s4-' + ${o.dh.maDH}">★</label>
+                <input type="radio" th:id="'s3-' + ${o.dh.maDH}" name="soSao" value="3"><label th:for="'s3-' + ${o.dh.maDH}">★</label>
+                <input type="radio" th:id="'s2-' + ${o.dh.maDH}" name="soSao" value="2"><label th:for="'s2-' + ${o.dh.maDH}">★</label>
+                <input type="radio" th:id="'s1-' + ${o.dh.maDH}" name="soSao" value="1"><label th:for="'s1-' + ${o.dh.maDH}">★</label>
+              </div>
+              <textarea name="noiDung" class="form-control form-control-sm mb-2" rows="2" placeholder="Nhận xét về hiện vật, đóng gói..."></textarea>
+              <button type="submit" class="btn-forest w-100 py-1">Gửi đánh giá</button>
             </form>
           </div>
 
-          <div th:if="${o.danhGia != null}" class="alert alert-success py-2 px-3 mb-0 small">
-            <div><strong>Đã đánh giá:</strong> <span th:text="${o.danhGia.soSao} + ' / 5 sao'"></span></div>
-            <div th:if="${o.danhGia.noiDung != null}" th:text="${o.danhGia.noiDung}"></div>
+          <!-- Already Reviewed -->
+          <div th:if="${o.danhGia != null}" class="alert alert-antique-ok py-2 px-3 mb-0 small">
+            <div class="fw-bold">
+              Đã đánh giá: <span th:text="${o.danhGia.soSao} + ' / 5 sao'"></span>
+              <span class="text-warning ms-1"><i class="bi bi-star-fill" th:each="i : ${#numbers.sequence(1, o.danhGia.soSao)}"></i></span>
+            </div>
+            <div th:if="${o.danhGia.noiDung != null}" th:text="${o.danhGia.noiDung}" class="mt-1"></div>
           </div>
 
+          <!-- Waiting Shipping -->
           <div th:if="${o.dh.trangThai == 'DA_THANH_TOAN' or o.dh.trangThai == 'DA_DONG_GOI'}"
-               class="text-muted small text-center">
-            Đơn hàng đang được xử lý.
+               class="text-muted small text-center p-2 border rounded bg-light">
+            <i class="bi bi-hourglass-split me-1"></i>Đơn hàng đang được chuẩn bị và bàn giao vận chuyển.
           </div>
         </div>
       </div>
     </div>
   </div>
-</div>
+</main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

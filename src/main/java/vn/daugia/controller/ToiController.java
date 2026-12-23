@@ -9,6 +9,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import vn.daugia.config.AuthUser;
 import vn.daugia.dto.DanhGiaForm;
+import vn.daugia.dto.PasswordForm;
+import vn.daugia.dto.ProfileForm;
+import vn.daugia.entity.NguoiDung;
+import vn.daugia.entity.NhanVien;
+import vn.daugia.service.AuthBizService;
 import vn.daugia.service.BizException;
 import vn.daugia.service.DonHangService;
 import vn.daugia.service.PhienService;
@@ -23,12 +28,89 @@ public class ToiController {
 
     private final PhienService phienService;
     private final DonHangService dhService;
+    private final AuthBizService authBiz;
     private final SpDao spDao;
 
-    public ToiController(PhienService phienService, DonHangService dhService, SpDao spDao) {
+    public ToiController(PhienService phienService, DonHangService dhService,
+                         AuthBizService authBiz, SpDao spDao) {
         this.phienService = phienService;
         this.dhService = dhService;
+        this.authBiz = authBiz;
         this.spDao = spDao;
+    }
+
+    @GetMapping("/ho-so")
+    public String hoSo(@AuthenticationPrincipal AuthUser me, Model m) {
+        if (me.isStaff()) {
+            NhanVien nv = authBiz.getNhanVien(me.getId());
+            m.addAttribute("nv", nv);
+        } else {
+            NguoiDung nd = authBiz.getNguoiDung(me.getId());
+            m.addAttribute("nd", nd);
+            if (!m.containsAttribute("profileForm")) {
+                ProfileForm pf = new ProfileForm();
+                pf.setHoTen(nd.getHoTen());
+                pf.setEmail(nd.getEmail());
+                pf.setSdt(nd.getSdt());
+                pf.setDiaChi(nd.getDiaChi());
+                m.addAttribute("profileForm", pf);
+            }
+            var dks = phienService.listDangKyCuaToi(me.getId());
+            var dhs = dhService.listByUser(me.getId());
+            m.addAttribute("soDangKy", dks.size());
+            m.addAttribute("soDonHang", dhs.size());
+            m.addAttribute("soHoanCoc", dks.stream().filter(r -> "DA_HOAN".equals(r.trangThaiTT())).count());
+        }
+        if (!m.containsAttribute("pwForm")) {
+            m.addAttribute("pwForm", new PasswordForm());
+        }
+        return "toi/ho-so";
+    }
+
+    @PostMapping("/ho-so")
+    public String capNhatHoSo(@Valid @ModelAttribute("profileForm") ProfileForm pf,
+                              BindingResult br,
+                              @AuthenticationPrincipal AuthUser me,
+                              RedirectAttributes ra) {
+        if (me.isStaff()) {
+            ra.addFlashAttribute("err", "Tài khoản nhân viên do Quản trị viên cập nhật thông tin.");
+            return "redirect:/toi/ho-so";
+        }
+        if (br.hasErrors()) {
+            ra.addFlashAttribute("err", br.getAllErrors().get(0).getDefaultMessage());
+            return "redirect:/toi/ho-so";
+        }
+        try {
+            authBiz.updateProfile(me.getId(), pf);
+            ra.addFlashAttribute("ok", "Cập nhật hồ sơ cá nhân thành công!");
+        } catch (BizException ex) {
+            ra.addFlashAttribute("err", ex.getMessage());
+        }
+        return "redirect:/toi/ho-so";
+    }
+
+    @PostMapping("/doi-mat-khau")
+    public String doiMatKhau(@Valid @ModelAttribute("pwForm") PasswordForm f,
+                             BindingResult br,
+                             @AuthenticationPrincipal AuthUser me,
+                             RedirectAttributes ra) {
+        if (br.hasErrors()) {
+            ra.addFlashAttribute("err", br.getAllErrors().get(0).getDefaultMessage());
+            return "redirect:/toi/ho-so";
+        }
+        try {
+            authBiz.changePassword(me, f);
+            ra.addFlashAttribute("ok", "Đổi mật khẩu thành công!");
+        } catch (BizException ex) {
+            ra.addFlashAttribute("err", ex.getMessage());
+        }
+        return "redirect:/toi/ho-so";
+    }
+
+    @GetMapping("/thanh-toan")
+    public String thanhToanList(@AuthenticationPrincipal AuthUser me, Model m) {
+        m.addAttribute("list", dhService.listThanhToanByUser(me.getId()));
+        return "toi/thanh-toan";
     }
 
     @GetMapping("/dang-ky")

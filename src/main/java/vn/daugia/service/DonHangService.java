@@ -41,6 +41,13 @@ public class DonHangService {
         String tenDN
     ) {}
 
+    public record ThanhToanView(
+        ThanhToan tt,
+        String loai,
+        Integer refId,
+        String tenVP
+    ) {}
+
     private final DonHangRepo dhRepo;
     private final KetQuaRepo kqRepo;
     private final PhienRepo pRepo;
@@ -49,10 +56,11 @@ public class DonHangService {
     private final DangKyRepo dkRepo;
     private final DanhGiaRepo dgRepo;
     private final NguoiDungRepo ndRepo;
+    private final ThanhToanRepo ttRepo;
 
     public DonHangService(DonHangRepo dhRepo, KetQuaRepo kqRepo, PhienRepo pRepo,
                           VatPhamRepo vpRepo, HinhAnhRepo haRepo, DangKyRepo dkRepo,
-                          DanhGiaRepo dgRepo, NguoiDungRepo ndRepo) {
+                          DanhGiaRepo dgRepo, NguoiDungRepo ndRepo, ThanhToanRepo ttRepo) {
         this.dhRepo = dhRepo;
         this.kqRepo = kqRepo;
         this.pRepo = pRepo;
@@ -61,6 +69,61 @@ public class DonHangService {
         this.dkRepo = dkRepo;
         this.dgRepo = dgRepo;
         this.ndRepo = ndRepo;
+        this.ttRepo = ttRepo;
+    }
+
+    public List<ThanhToanView> listThanhToanByUser(int maND) {
+        List<DangKy> dks = dkRepo.findByMaNDOrderByThoiDiemDesc(maND);
+        List<DonHang> dhs = dhRepo.findByMaNguoiMuaOrderByMaDHDesc(maND);
+        List<ThanhToan> all = new ArrayList<>();
+        Map<Integer, DangKy> dkMap = new HashMap<>();
+        if (!dks.isEmpty()) {
+            for (DangKy d : dks) dkMap.put(d.getMaDK(), d);
+            all.addAll(ttRepo.findByMaDKIn(dkMap.keySet()));
+        }
+        Map<Integer, DonHang> dhMap = new HashMap<>();
+        if (!dhs.isEmpty()) {
+            for (DonHang h : dhs) dhMap.put(h.getMaDH(), h);
+            all.addAll(ttRepo.findByMaDHIn(dhMap.keySet()));
+        }
+        if (all.isEmpty()) return List.of();
+
+        Map<Integer, KetQua> kqMap = loadKq(dhMap.values());
+        Set<Integer> phienIds = new HashSet<>();
+        dkMap.values().forEach(d -> phienIds.add(d.getMaPhien()));
+        kqMap.values().forEach(k -> phienIds.add(k.getMaPhien()));
+        Map<Integer, PhienDauGia> pMap = new HashMap<>();
+        if (!phienIds.isEmpty()) {
+            for (PhienDauGia p : pRepo.findAllById(phienIds)) pMap.put(p.getMaPhien(), p);
+        }
+        Map<Integer, VatPham> vpMap = loadVp(pMap.values());
+
+        all.sort(Comparator.comparing(ThanhToan::getMaTT).reversed());
+        List<ThanhToanView> out = new ArrayList<>();
+        for (ThanhToan t : all) {
+            if (t.getMaDK() != null) {
+                DangKy d = dkMap.get(t.getMaDK());
+                PhienDauGia p = d != null ? pMap.get(d.getMaPhien()) : null;
+                VatPham vp = p != null ? vpMap.get(p.getMaVP()) : null;
+                out.add(new ThanhToanView(t, "DAT_COC", d != null ? d.getMaPhien() : null,
+                        vp != null ? vp.getTenVP() : "Phiên #" + (d != null ? d.getMaPhien() : "")));
+            } else {
+                DonHang h = dhMap.get(t.getMaDH());
+                KetQua k = h != null ? kqMap.get(h.getMaKQ()) : null;
+                PhienDauGia p = k != null ? pMap.get(k.getMaPhien()) : null;
+                VatPham vp = p != null ? vpMap.get(p.getMaVP()) : null;
+                out.add(new ThanhToanView(t, "DON_HANG", t.getMaDH(),
+                        vp != null ? vp.getTenVP() : "Đơn #" + t.getMaDH()));
+            }
+        }
+        return out;
+    }
+
+    public BigDecimal sumDoanhThu() {
+        return dhRepo.findAll().stream()
+                .filter(d -> !"CHO_THANH_TOAN".equals(d.getTrangThai()))
+                .map(DonHang::getTongTien)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     public List<UserView> listByUser(int maND) {

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Hồ sơ cá nhân')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: nav}"></div>
+
+<section class="page-hero page-hero-compact">
+  <div class="container">
+    <div class="hero-breadcrumb">
+      <a th:href="@{/}">Trang chủ</a> <span>/</span> <span>Hồ sơ tài khoản</span>
+    </div>
+    <h1 th:text="${me.hoTen}">Hồ sơ cá nhân</h1>
+    <p th:text="${me.staff ? 'Nhân sự vận hành — ' + fmt.cv(me.role) : 'Thành viên nhà sưu tập Auctique'}"></p>
+  </div>
+</section>
+
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<main class="container py-4">
+  <!-- KPI Strip for USER -->
+  <div class="row g-3 mb-4" th:if="${!me.staff}">
+    <div class="col-md-4">
+      <div class="kpi-card">
+        <div class="kpi-icon"><i class="bi bi-hammer"></i></div>
+        <div>
+          <div class="kpi-value" th:text="${soDangKy}">0</div>
+          <div class="kpi-label">Phiên đã đăng ký</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="kpi-card">
+        <div class="kpi-icon gold"><i class="bi bi-bag-check"></i></div>
+        <div>
+          <div class="kpi-value" th:text="${soDonHang}">0</div>
+          <div class="kpi-label">Đơn hàng thắng đấu giá</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="kpi-card">
+        <div class="kpi-icon"><i class="bi bi-arrow-counterclockwise"></i></div>
+        <div>
+          <div class="kpi-value" th:text="${soHoanCoc}">0</div>
+          <div class="kpi-label">Lượt đã hoàn cọc</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- PROFILE INFO / EDIT -->
+    <div class="col-lg-7">
+      <div class="card-antique card-gold-top p-4" th:if="${!me.staff and nd != null}">
+        <h4 class="mb-1" style="font-size:20px;">Thông Tin Tài Khoản</h4>
+        <p class="small text-muted mb-3">Tên đăng nhập: <code th:text="${nd.tenDN}"></code></p>
+
+        <form th:action="@{/toi/ho-so}" th:object="${profileForm}" method="post">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label small fw-bold text-uppercase">Họ và tên *</label>
+              <input type="text" th:field="*{hoTen}" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-uppercase">Email *</label>
+              <input type="email" th:field="*{email}" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold text-uppercase">Số điện thoại *</label>
+              <input type="text" th:field="*{sdt}" class="form-control" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-bold text-uppercase">Địa chỉ *</label>
+              <input type="text" th:field="*{diaChi}" class="form-control" required>
+            </div>
+          </div>
+          <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn-forest">Lưu thay đổi</button>
+            <a th:href="@{/toi/thanh-toan}" class="btn-outline-forest">Lịch sử thanh toán</a>
+          </div>
+        </form>
+      </div>
+
+      <div class="card-antique card-gold-top p-4" th:if="${me.staff and nv != null}">
+        <h4 class="mb-3" style="font-size:20px;">Thông Tin Nhân Viên</h4>
+        <table class="table mb-0">
+          <tr>
+            <th class="text-muted" style="width:180px">Mã nhân viên</th>
+            <td th:text="'#' + ${nv.maNV}"></td>
+          </tr>
+          <tr>
+            <th class="text-muted">Họ và tên</th>
+            <td class="fw-semibold" th:text="${nv.hoTen}"></td>
+          </tr>
+          <tr>
+            <th class="text-muted">Tài khoản đăng nhập</th>
+            <td><code th:text="${nv.taiKhoan}"></code></td>
+          </tr>
+          <tr>
+            <th class="text-muted border-bottom-0">Chức vụ</th>
+            <td class="border-bottom-0">
+              <span class="badge bg-success" th:text="${fmt.cv(nv.chucVu)}"></span>
+            </td>
+          </tr>
+        </table>
+        <div class="mt-4">
+          <a th:href="@{/admin}" class="btn-forest">Về bảng điều khiển</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHANGE PASSWORD -->
+    <div class="col-lg-5">
+      <div class="card-antique card-green-top p-4">
+        <h4 class="mb-1" style="font-size:20px;">Đổi Mật Khẩu</h4>
+        <p class="small text-muted mb-3">Bảo vệ tài khoản bằng mật khẩu từ 6 ký tự trở lên.</p>
+        <form th:action="@{/toi/doi-mat-khau}" th:object="${pwForm}" method="post">
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-uppercase">Mật khẩu hiện tại *</label>
+            <input type="password" th:field="*{matKhauCu}" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-uppercase">Mật khẩu mới *</label>
+            <input type="password" th:field="*{matKhauMoi}" class="form-control" minlength="6" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-uppercase">Xác nhận mật khẩu mới *</label>
+            <input type="password" th:field="*{xacNhan}" class="form-control" minlength="6" required>
+          </div>
+          <button type="submit" class="btn-gold w-100">Cập nhật mật khẩu</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

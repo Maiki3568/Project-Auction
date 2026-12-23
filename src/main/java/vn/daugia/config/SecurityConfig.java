@@ -34,12 +34,7 @@ public class SecurityConfig {
             }
             String target = "/";
             if (auth.getPrincipal() instanceof AuthUser u) {
-                target = switch (u.getRole()) {
-                    case "QUAN_TRI" -> "/admin/phien";
-                    case "DUYET", "GIAM_DINH" -> "/admin/vat-pham";
-                    case "DONG_GOI", "VAN_CHUYEN", "CSKH" -> "/admin/don-hang";
-                    default -> "/";
-                };
+                target = u.isStaff() ? "/admin" : "/";
             }
             res.sendRedirect(target);
         };
@@ -47,10 +42,13 @@ public class SecurityConfig {
         http
             .requestCache(c -> c.requestCache(cache))
             .authorizeHttpRequests(a -> a
-                .requestMatchers(HttpMethod.GET, "/", "/phien/*", "/api/phien/*").permitAll()
-                .requestMatchers("/img/**", "/css/**", "/js/**", "/favicon.ico", "/login", "/register", "/error/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/", "/phien", "/phien/*", "/vat-pham", "/vat-pham/*", "/api/phien/*").permitAll()
+                .requestMatchers("/img/**", "/css/**", "/js/**", "/media/**", "/favicon.ico", "/login", "/register", "/error/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/phien/*/dang-ky", "/phien/*/dat-gia").hasRole("USER")
+                .requestMatchers("/toi/ho-so", "/toi/doi-mat-khau").authenticated()
                 .requestMatchers("/toi/**").hasRole("USER")
+                .requestMatchers("/admin").hasAnyRole("QUAN_TRI", "DUYET", "GIAM_DINH", "DONG_GOI", "VAN_CHUYEN", "CSKH")
+                .requestMatchers("/admin/nguoi-dung").hasAnyRole("QUAN_TRI", "CSKH")
                 .requestMatchers("/admin/danh-muc/**", "/admin/phien/**", "/admin/nhan-vien/**").hasRole("QUAN_TRI")
                 .requestMatchers(HttpMethod.GET, "/admin/vat-pham").hasAnyRole("QUAN_TRI", "GIAM_DINH", "DUYET")
                 .requestMatchers(HttpMethod.POST, "/admin/vat-pham/luu").hasRole("QUAN_TRI")

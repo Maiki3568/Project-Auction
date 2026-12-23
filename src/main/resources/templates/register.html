@@ -1,57 +1,64 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Đăng ký tài khoản')}"></head>
+<head th:replace="~{fragments/layout :: head('Tạo tài khoản')}"></head>
 <body>
-<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: nav}"></div>
 <div th:replace="~{fragments/layout :: alerts}"></div>
 
-<div class="container">
+<main class="container py-5">
   <div class="row justify-content-center">
-    <div class="col-md-7 col-lg-6">
-      <div class="card-antique p-4">
-        <h3 class="fw-bold text-center mb-3">Đăng ký người dùng</h3>
+    <div class="col-md-8 col-lg-6">
+      <div class="auth-card green-top">
+        <div class="text-center mb-4">
+          <span class="section-eyebrow">Gia nhập cộng đồng sưu tầm</span>
+          <h1 style="font-size:28px;color:var(--primary-dark);" class="mb-2">Tạo Tài Khoản</h1>
+          <p class="text-muted small mb-0">Đăng ký thành viên để đặt cọc, trả giá trực tuyến và theo dõi đơn hàng.</p>
+        </div>
+
         <form th:action="@{/register}" th:object="${form}" method="post" novalidate>
           <div class="row g-3">
             <div class="col-md-6">
-              <label class="form-label">Tên đăng nhập *</label>
-              <input type="text" th:field="*{tenDN}" class="form-control" required>
-              <div class="text-danger small" th:errors="*{tenDN}"></div>
+              <label for="tenDN" class="form-label small fw-bold text-uppercase">Tên đăng nhập *</label>
+              <input id="tenDN" type="text" th:field="*{tenDN}" class="form-control" placeholder="vd: nguyenlan" required>
+              <div class="text-danger small mt-1" th:errors="*{tenDN}"></div>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Mật khẩu *</label>
-              <input type="password" th:field="*{matKhau}" class="form-control" required>
-              <div class="text-danger small" th:errors="*{matKhau}"></div>
+              <label for="matKhau" class="form-label small fw-bold text-uppercase">Mật khẩu *</label>
+              <input id="matKhau" type="password" th:field="*{matKhau}" class="form-control" placeholder="Tối thiểu 6 ký tự" required>
+              <div class="text-danger small mt-1" th:errors="*{matKhau}"></div>
             </div>
             <div class="col-12">
-              <label class="form-label">Họ và tên *</label>
-              <input type="text" th:field="*{hoTen}" class="form-control" required>
-              <div class="text-danger small" th:errors="*{hoTen}"></div>
+              <label for="hoTen" class="form-label small fw-bold text-uppercase">Họ và tên *</label>
+              <input id="hoTen" type="text" th:field="*{hoTen}" class="form-control" placeholder="Nhập họ và tên đầy đủ" required>
+              <div class="text-danger small mt-1" th:errors="*{hoTen}"></div>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Email *</label>
-              <input type="email" th:field="*{email}" class="form-control" required>
-              <div class="text-danger small" th:errors="*{email}"></div>
+              <label for="email" class="form-label small fw-bold text-uppercase">Email *</label>
+              <input id="email" type="email" th:field="*{email}" class="form-control" placeholder="name@example.com" required>
+              <div class="text-danger small mt-1" th:errors="*{email}"></div>
             </div>
             <div class="col-md-6">
-              <label class="form-label">Số điện thoại *</label>
-              <input type="text" th:field="*{sdt}" class="form-control" required>
-              <div class="text-danger small" th:errors="*{sdt}"></div>
+              <label for="sdt" class="form-label small fw-bold text-uppercase">Số điện thoại *</label>
+              <input id="sdt" type="text" th:field="*{sdt}" class="form-control" placeholder="09xxxxxxxx" required>
+              <div class="text-danger small mt-1" th:errors="*{sdt}"></div>
             </div>
             <div class="col-12">
-              <label class="form-label">Địa chỉ *</label>
-              <input type="text" th:field="*{diaChi}" class="form-control" required>
-              <div class="text-danger small" th:errors="*{diaChi}"></div>
+              <label for="diaChi" class="form-label small fw-bold text-uppercase">Địa chỉ nhận hàng *</label>
+              <input id="diaChi" type="text" th:field="*{diaChi}" class="form-control" placeholder="Số nhà, đường, quận/huyện, tỉnh/TP" required>
+              <div class="text-danger small mt-1" th:errors="*{diaChi}"></div>
             </div>
           </div>
-          <button type="submit" class="btn btn-antique w-100 mt-4">Đăng ký tài khoản</button>
+          <button type="submit" class="btn-forest w-100 py-2 mt-4">Đăng Ký Tài Khoản</button>
         </form>
-        <div class="text-center small mt-3">
-          Đã có tài khoản? <a th:href="@{/login}">Đăng nhập</a>
+
+        <div class="text-center small text-muted mt-4">
+          Đã có tài khoản?
+          <a th:href="@{/login}" class="fw-semibold text-decoration-underline">Đăng nhập ngay</a>
         </div>
       </div>
     </div>
   </div>
-</div>
+</main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

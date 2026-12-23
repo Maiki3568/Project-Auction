@@ -1,25 +1,42 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Chi tiết phiên')}"></head>
+<head th:replace="~{fragments/layout :: head('Phiên #' + ${d.phien.maPhien} + ' — ' + ${d.vp.tenVP})}"></head>
 <body>
-<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: nav}"></div>
+
+<section class="page-hero page-hero-compact">
+  <div class="container">
+    <div class="hero-breadcrumb">
+      <a th:href="@{/}">Trang chủ</a> <span>/</span>
+      <a th:href="@{/phien}">Phiên đấu giá</a> <span>/</span>
+      <span th:text="'Phiên #' + ${d.phien.maPhien}"></span>
+    </div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <span class="eyebrow" th:text="${d.tenDM}"></span>
+        <h1 th:text="${d.vp.tenVP}"></h1>
+      </div>
+      <span id="p-badge" class="badge fs-6 px-3 py-2"
+            th:classappend="${fmt.badgePhien(d.phien.trangThai)}"
+            th:text="${fmt.ttPhien(d.phien.trangThai)}"></span>
+    </div>
+  </div>
+</section>
+
 <div th:replace="~{fragments/layout :: alerts}"></div>
 
-<div class="container" id="phien-app"
-     th:data-id="${d.phien.maPhien}"
-     th:data-status="${d.phien.trangThai}"
-     th:data-start="${#temporals.format(d.phien.batDau, 'yyyy-MM-dd''T''HH:mm:ss')}"
-     th:data-end="${#temporals.format(d.phien.ketThuc, 'yyyy-MM-dd''T''HH:mm:ss')}"
-     th:data-now="${#temporals.format(d.serverNow, 'yyyy-MM-dd''T''HH:mm:ss')}"
-     th:data-reg="${d.daDangKy()}">
-
-  <div class="mb-3">
-    <a th:href="@{/}" class="text-decoration-none">&larr; Quay lại danh sách phiên</a>
-  </div>
+<main class="container py-4" id="phien-app"
+      th:data-id="${d.phien.maPhien}"
+      th:data-status="${d.phien.trangThai}"
+      th:data-start="${#temporals.format(d.phien.batDau, 'yyyy-MM-dd''T''HH:mm:ss')}"
+      th:data-end="${#temporals.format(d.phien.ketThuc, 'yyyy-MM-dd''T''HH:mm:ss')}"
+      th:data-now="${#temporals.format(d.serverNow, 'yyyy-MM-dd''T''HH:mm:ss')}"
+      th:data-reg="${d.daDangKy()}">
 
   <div class="row g-4">
+    <!-- LEFT: GALLERY & SPECS -->
     <div class="col-lg-6">
-      <div class="card-antique p-3">
+      <div class="card-antique p-3 mb-4">
         <img id="main-img" th:src="${d.anh[0]}" th:alt="${d.vp.tenVP}" class="detail-main-img mb-3"
              onerror="this.src='/img/default.svg'">
         <div class="d-flex flex-wrap gap-2" th:if="${#lists.size(d.anh) > 1}">
@@ -27,104 +44,140 @@
                th:classappend="${st.index == 0} ? 'active' : ''"
                onerror="this.src='/img/default.svg'">
         </div>
-        <hr>
-        <h5 class="fw-bold">Thông tin vật phẩm</h5>
+      </div>
+
+      <div class="card-antique card-green-top p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h4 class="mb-0" style="font-size:19px;">Hồ Sơ Vật Phẩm</h4>
+          <a th:href="@{/vat-pham/{id}(id=${d.vp.maVP})}" class="small text-decoration-underline">
+            Xem trang hiện vật <i class="bi bi-arrow-up-right"></i>
+          </a>
+        </div>
         <table class="table table-sm mb-0">
-          <tr><th class="text-muted" style="width:140px">Danh mục</th><td th:text="${d.tenDM}"></td></tr>
-          <tr><th class="text-muted">Niên đại</th><td th:text="${d.vp.nienDai ?: 'Chưa cập nhật'}"></td></tr>
-          <tr><th class="text-muted">Tình trạng</th><td th:text="${d.vp.tinhTrang ?: 'Chưa cập nhật'}"></td></tr>
-          <tr><th class="text-muted">Mô tả</th><td th:text="${d.vp.moTa ?: 'Chưa có mô tả'}"></td></tr>
+          <tr>
+            <th class="text-muted fw-semibold py-2" style="width:150px">Danh mục</th>
+            <td class="py-2" th:text="${d.tenDM}"></td>
+          </tr>
+          <tr>
+            <th class="text-muted fw-semibold py-2">Niên đại</th>
+            <td class="py-2" th:text="${d.vp.nienDai ?: 'Chưa cập nhật'}"></td>
+          </tr>
+          <tr>
+            <th class="text-muted fw-semibold py-2">Tình trạng</th>
+            <td class="py-2" th:text="${d.vp.tinhTrang ?: 'Chưa cập nhật'}"></td>
+          </tr>
+          <tr>
+            <th class="text-muted fw-semibold py-2 border-bottom-0">Mô tả</th>
+            <td class="py-2 border-bottom-0" th:text="${d.vp.moTa ?: 'Chưa có mô tả chi tiết cho hiện vật này.'}"></td>
+          </tr>
         </table>
       </div>
     </div>
 
+    <!-- RIGHT: BIDDING ROOM -->
     <div class="col-lg-6">
-      <div class="card-antique p-4 mb-4">
-        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-          <span class="badge bg-light text-dark border" th:text="'Phiên #' + ${d.phien.maPhien}"></span>
-          <span id="p-badge" class="badge fs-6"
-                th:classappend="${fmt.badgePhien(d.phien.trangThai)}"
-                th:text="${fmt.ttPhien(d.phien.trangThai)}"></span>
+      <div class="card-antique card-gold-top p-4 mb-4">
+        <div class="countdown-box mb-3 text-center fs-6" id="p-countdown">
+          <i class="bi bi-stopwatch me-1"></i>Đang tính thời gian...
         </div>
-        <h2 class="fw-bold mb-3" th:text="${d.vp.tenVP}"></h2>
 
-        <div class="countdown-box mb-3 text-center" id="p-countdown">Đang tính thời gian...</div>
+        <div class="p-3 rounded mb-3 text-center" style="background:var(--bg-paper);border:1px solid var(--line-color);">
+          <div class="small text-uppercase fw-bold text-muted" style="letter-spacing:0.1em;">Giá hiện tại</div>
+          <div id="p-gia" class="display-6 price-highlight my-1" th:text="${fmt.vnd(d.phien.giaHT)}"></div>
+          <div class="small text-muted">
+            Bắt đầu: <strong th:text="${fmt.dt(d.phien.batDau)}"></strong> &bull;
+            Kết thúc: <strong th:text="${fmt.dt(d.phien.ketThuc)}"></strong>
+          </div>
+        </div>
 
         <div class="row g-2 mb-3 text-center">
           <div class="col-6">
-            <div class="p-2 border rounded bg-light">
+            <div class="p-2 border rounded bg-white">
               <div class="small text-muted">Giá khởi điểm</div>
-              <div class="fw-semibold" th:text="${fmt.vnd(d.phien.giaKD)}"></div>
+              <div class="fw-bold text-dark" th:text="${fmt.vnd(d.phien.giaKD)}"></div>
             </div>
           </div>
           <div class="col-6">
-            <div class="p-2 border rounded bg-light">
+            <div class="p-2 border rounded bg-white">
               <div class="small text-muted">Tiền cọc (10%)</div>
-              <div class="fw-semibold text-primary" th:text="${fmt.vnd(d.tienCoc)}"></div>
+              <div class="fw-bold" style="color:var(--primary-green);" th:text="${fmt.vnd(d.tienCoc)}"></div>
             </div>
-          </div>
-        </div>
-
-        <div class="p-3 border rounded mb-3 text-center" style="background:#fffaf2">
-          <div class="small text-muted">Giá hiện tại</div>
-          <div id="p-gia" class="display-6 price-highlight" th:text="${fmt.vnd(d.phien.giaHT)}"></div>
-          <div class="small text-muted mt-1">
-            Bắt đầu: <span th:text="${fmt.dt(d.phien.batDau)}"></span> |
-            Kết thúc: <span th:text="${fmt.dt(d.phien.ketThuc)}"></span>
           </div>
         </div>
 
         <div id="p-result" class="mb-3"
              th:classappend="${d.ketQua == null and d.phien.trangThai != 'DA_HUY'} ? 'd-none' : ''">
           <div th:if="${d.ketQua != null}" class="alert mb-0"
-               th:classappend="${d.toiThang} ? 'alert-success' : 'alert-secondary'">
+               th:classappend="${d.toiThang} ? 'alert-antique-ok' : 'alert-secondary'">
             <div class="fw-bold" th:text="'Kết quả phiên: ' + ${d.tenNguoiThang}"></div>
-            <div th:if="${d.ketQua.giaChot != null}">Giá chốt: <span th:text="${fmt.vnd(d.ketQua.giaChot)}"></span></div>
+            <div th:if="${d.ketQua.giaChot != null}">Giá chốt: <strong th:text="${fmt.vnd(d.ketQua.giaChot)}"></strong></div>
+            <div th:if="${d.toiThang}" class="mt-2">
+              <a th:href="@{/toi/don-hang}" class="btn-forest py-1 px-3">Tới trang đơn hàng để thanh toán</a>
+            </div>
           </div>
-          <div th:if="${d.phien.trangThai == 'DA_HUY'}" class="alert alert-danger mb-0">
-            Phiên đấu giá đã bị huỷ. Toàn bộ tiền cọc đã được hoàn lại.
+          <div th:if="${d.phien.trangThai == 'DA_HUY'}" class="alert alert-antique-err mb-0">
+            <i class="bi bi-x-circle-fill me-1"></i>
+            Phiên đấu giá đã bị huỷ. Toàn bộ tiền cọc đã được hoàn lại cho người tham gia.
           </div>
         </div>
 
-        <div th:if="${me == null}" class="alert alert-info mb-0">
-          Vui lòng <a th:href="@{/login}" class="fw-semibold">đăng nhập</a> bằng tài khoản người dùng để đăng ký đặt cọc và đặt giá.
+        <div th:if="${me == null}" class="p-3 rounded border text-center" style="background:var(--gold-soft);">
+          <p class="small mb-2">Vui lòng đăng nhập bằng tài khoản người dùng để nộp cọc và đặt giá.</p>
+          <a th:href="@{/login}" class="btn-forest py-1 px-3 me-1">Đăng nhập</a>
+          <a th:href="@{/register}" class="btn-outline-forest py-1 px-3">Tạo tài khoản</a>
         </div>
 
-        <div th:if="${me != null and !me.user}" class="alert alert-secondary mb-0">
-          Tài khoản nhân viên không tham gia đặt giá.
+        <div th:if="${me != null and !me.user}" class="alert alert-secondary mb-0 small">
+          <i class="bi bi-info-circle me-1"></i>Tài khoản nhân viên không tham gia đặt giá.
         </div>
 
         <div th:if="${me != null and me.user}">
+          <!-- Step 1: Register & Deposit -->
           <div th:if="${!d.daDangKy() and (d.phien.trangThai == 'CHUA_DIEN_RA' or d.phien.trangThai == 'DANG_DIEN_RA')}"
-               id="reg-form" class="border rounded p-3 bg-light">
-            <h6 class="fw-bold mb-2">Bước 1: Đăng ký &amp; nộp cọc (<span th:text="${fmt.vnd(d.tienCoc)}"></span>)</h6>
-            <form th:action="@{/phien/{id}/dang-ky(id=${d.phien.maPhien})}" method="post" class="d-flex gap-2">
-              <select name="pt" class="form-select form-select-sm">
-                <option value="CHUYEN_KHOAN">Chuyển khoản</option>
+               id="reg-form" class="border rounded p-3" style="background:var(--bg-paper);">
+            <h6 class="fw-bold mb-1" style="font-family:inherit;">
+              <i class="bi bi-shield-check me-1" style="color:var(--primary-green);"></i>
+              Bước 1: Đăng ký &amp; nộp cọc (<span th:text="${fmt.vnd(d.tienCoc)}"></span>)
+            </h6>
+            <p class="small text-muted mb-2">Tiền cọc được tự động hoàn lại nếu bạn không thắng hoặc phiên bị huỷ.</p>
+            <form th:action="@{/phien/{id}/dang-ky(id=${d.phien.maPhien})}" method="post" class="d-flex flex-wrap gap-2">
+              <select name="pt" class="form-select form-select-sm" style="flex:1;min-width:180px;">
+                <option value="CHUYEN_KHOAN">Chuyển khoản ngân hàng</option>
                 <option value="THE">Thẻ ngân hàng</option>
                 <option value="VI_DIEN_TU">Ví điện tử</option>
               </select>
-              <button type="submit" class="btn btn-primary btn-sm text-nowrap">Đăng ký &amp; Nộp cọc</button>
+              <button type="submit" class="btn-gold text-nowrap">Đăng ký &amp; Nộp cọc</button>
             </form>
           </div>
 
-          <div th:if="${d.daDangKy()}" class="border rounded p-3 bg-light">
+          <!-- Step 2: Place Bid -->
+          <div th:if="${d.daDangKy()}" class="border rounded p-3" style="background:var(--bg-paper);">
             <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="fw-semibold">Bạn đã đăng ký phiên này</span>
+              <span class="fw-bold small"><i class="bi bi-check-circle-fill text-success me-1"></i>Bạn đã đăng ký phiên này</span>
               <span id="p-coc-state" class="badge"
                     th:classappend="${fmt.badgeTt(d.trangThaiCoc)}"
                     th:text="${fmt.ttTt(d.trangThaiCoc)}"></span>
             </div>
             <form th:action="@{/phien/{id}/dat-gia(id=${d.phien.maPhien})}" method="post">
-              <label for="bid-input" class="form-label small fw-semibold mb-1">Đặt giá mới (VND)</label>
+              <label for="bid-input" class="form-label small fw-bold mb-1">Đặt giá mới (VND)</label>
               <div class="input-group">
                 <input id="bid-input" type="number" step="1" min="1" name="soTien"
-                       class="form-control" placeholder="Nhập số tiền cao hơn giá hiện tại"
+                       class="form-control" placeholder="Nhập mức giá cao hơn giá hiện tại"
                        th:disabled="${d.phien.trangThai != 'DANG_DIEN_RA'}">
-                <button id="bid-btn" type="submit" class="btn btn-antique"
-                        th:disabled="${d.phien.trangThai != 'DANG_DIEN_RA'}">Đặt giá</button>
+                <button id="bid-btn" type="submit" class="btn-forest"
+                        th:disabled="${d.phien.trangThai != 'DANG_DIEN_RA'}">
+                  <i class="bi bi-hammer"></i> Đặt giá
+                </button>
               </div>
-              <div id="bid-note" class="form-text">
+              <div class="d-flex flex-wrap gap-2 mt-2" th:if="${d.phien.trangThai == 'DANG_DIEN_RA'}">
+                <button type="button" class="chip border quick-bid-btn py-1 px-2 small"
+                        th:attr="data-add=500000">+500.000 ₫</button>
+                <button type="button" class="chip border quick-bid-btn py-1 px-2 small"
+                        th:attr="data-add=1000000">+1.000.000 ₫</button>
+                <button type="button" class="chip border quick-bid-btn py-1 px-2 small"
+                        th:attr="data-add=2000000">+2.000.000 ₫</button>
+              </div>
+              <div id="bid-note" class="form-text mt-2">
                 <span th:if="${d.phien.trangThai == 'CHUA_DIEN_RA'}">Phiên chưa bắt đầu. Vui lòng chờ đến giờ mở phiên để đặt giá.</span>
                 <span th:if="${d.phien.trangThai == 'DANG_DIEN_RA'}">Nhập giá cao hơn <span th:text="${fmt.vnd(d.phien.giaHT)}"></span> để đặt giá.</span>
                 <span th:if="${d.phien.trangThai != 'CHUA_DIEN_RA' and d.phien.trangThai != 'DANG_DIEN_RA'}">Phiên không còn nhận đặt giá.</span>
@@ -134,13 +187,16 @@
         </div>
       </div>
 
-      <div class="card-antique p-3">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <h5 class="fw-bold mb-0">Lịch sử đặt giá</h5>
-          <span class="small text-muted">Tự động cập nhật mỗi 3 giây</span>
+      <!-- BID HISTORY -->
+      <div class="card-antique p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h4 class="mb-0" style="font-size:19px;">Lịch Sử Đặt Giá</h4>
+          <span class="badge bg-light text-dark border">
+            <i class="bi bi-arrow-repeat me-1"></i>Tự động cập nhật mỗi 3s
+          </span>
         </div>
         <div class="table-responsive">
-          <table class="table table-sm table-hover mb-0">
+          <table class="table table-antique table-sm table-hover align-middle mb-0">
             <thead>
               <tr>
                 <th>Người tham gia</th>
@@ -150,7 +206,7 @@
             </thead>
             <tbody id="p-history">
               <tr th:if="${#lists.isEmpty(d.lichSu)}">
-                <td colspan="3" class="text-center text-muted py-3">Chưa có lượt đặt giá nào</td>
+                <td colspan="3" class="text-center text-muted py-4">Chưa có lượt đặt giá nào</td>
               </tr>
               <tr th:each="b : ${d.lichSu}" th:classappend="${b.cuaToi} ? 'table-warning' : ''">
                 <td th:text="${b.nguoi}"></td>
@@ -163,9 +219,25 @@
       </div>
     </div>
   </div>
-</div>
+</main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <script th:src="@{/js/phien.js}"></script>
+<script>
+  (function () {
+    const inp = document.getElementById('bid-input');
+    const giaEl = document.getElementById('p-gia');
+    document.querySelectorAll('.quick-bid-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (!inp || inp.disabled || !giaEl) return;
+        const raw = giaEl.textContent.replace(/[^\d]/g, '');
+        const cur = parseInt(raw || '0', 10);
+        const add = parseInt(btn.dataset.add || '0', 10);
+        inp.value = cur + add;
+        inp.focus();
+      });
+    });
+  })();
+</script>
 </body>
 </html>

@@ -2,53 +2,75 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Quản lý phiên đấu giá')}"></head>
 <body>
-<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: nav}"></div>
+
+<section class="page-hero page-hero-compact">
+  <div class="container">
+    <span class="eyebrow">Quản trị hệ thống</span>
+    <h1>Quản Lý Phiên Đấu Giá</h1>
+    <p>Mở phiên mới cho vật phẩm đã duyệt ("Sẵn sàng đấu giá") hoặc huỷ phiên và hoàn cọc tự động.</p>
+  </div>
+</section>
+
+<div th:replace="~{fragments/layout :: adminNav('phien')}"></div>
 <div th:replace="~{fragments/layout :: alerts}"></div>
 
-<div class="container">
-  <h2 class="fw-bold mb-3">Quản lý phiên đấu giá</h2>
-
-  <div class="card-antique p-3 mb-4">
-    <h5 class="fw-bold mb-3">Tạo phiên đấu giá mới</h5>
+<main class="container pb-4">
+  <div class="card-antique card-gold-top p-4 mb-4">
+    <h4 class="mb-3" style="font-size:19px;">Tạo Phiên Đấu Giá Mới</h4>
     <div th:if="${#lists.isEmpty(vps)}" class="alert alert-warning mb-0 small">
-      Hiện không có vật phẩm nào ở trạng thái "Sẵn sàng đấu giá".
+      Hiện không có vật phẩm nào ở trạng thái "Sẵn sàng đấu giá". Vui lòng chờ Nhân viên duyệt vật phẩm.
     </div>
     <form th:unless="${#lists.isEmpty(vps)}" th:action="@{/admin/phien/tao}" th:object="${form}" method="post" novalidate>
       <div class="row g-3">
         <div class="col-md-4">
-          <label class="form-label">Vật phẩm sẵn sàng *</label>
+          <label class="form-label small fw-bold text-uppercase">Vật phẩm sẵn sàng *</label>
           <select th:field="*{maVP}" class="form-select" required>
             <option value="">-- Chọn vật phẩm --</option>
             <option th:each="v : ${vps}" th:value="${v.maVP}" th:text="'#' + ${v.maVP} + ' - ' + ${v.tenVP}"></option>
           </select>
-          <div class="text-danger small" th:errors="*{maVP}"></div>
+          <div class="text-danger small mt-1" th:errors="*{maVP}"></div>
         </div>
         <div class="col-md-2">
-          <label class="form-label">Giá khởi điểm *</label>
+          <label class="form-label small fw-bold text-uppercase">Giá khởi điểm *</label>
           <input type="number" step="1" min="1" th:field="*{giaKD}" class="form-control" required>
-          <div class="text-danger small" th:errors="*{giaKD}"></div>
+          <div class="text-danger small mt-1" th:errors="*{giaKD}"></div>
         </div>
         <div class="col-md-3">
-          <label class="form-label">Thời gian bắt đầu *</label>
+          <label class="form-label small fw-bold text-uppercase">Thời gian bắt đầu *</label>
           <input type="datetime-local" name="batDau" th:value="${fmt.inputDt(form.batDau)}" class="form-control" required>
-          <div class="text-danger small" th:errors="*{batDau}"></div>
+          <div class="text-danger small mt-1" th:errors="*{batDau}"></div>
         </div>
         <div class="col-md-3">
-          <label class="form-label">Thời gian kết thúc *</label>
+          <label class="form-label small fw-bold text-uppercase">Thời gian kết thúc *</label>
           <input type="datetime-local" name="ketThuc" th:value="${fmt.inputDt(form.ketThuc)}" class="form-control" required>
-          <div class="text-danger small" th:errors="*{ketThuc}"></div>
+          <div class="text-danger small mt-1" th:errors="*{ketThuc}"></div>
         </div>
       </div>
       <div class="mt-3">
-        <button type="submit" class="btn btn-antique">Tạo phiên</button>
+        <button type="submit" class="btn-forest"><i class="bi bi-plus-lg"></i> Tạo phiên đấu giá</button>
       </div>
     </form>
   </div>
 
-  <div class="card-antique p-3">
-    <h5 class="fw-bold mb-3">Danh sách phiên</h5>
+  <div class="card-antique p-3 p-md-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h4 class="mb-0" style="font-size:19px;">Danh Sách Phiên</h4>
+      <form method="get" th:action="@{/admin/phien}" class="d-flex flex-wrap gap-2">
+        <input type="search" name="q" th:value="${q}" class="form-control form-control-sm" style="width:200px;" placeholder="Tìm vật phẩm...">
+        <select name="tt" class="form-select form-select-sm" style="width:165px;">
+          <option value="">Tất cả trạng thái</option>
+          <option value="CHUA_DIEN_RA" th:selected="${tt == 'CHUA_DIEN_RA'}">Chưa diễn ra</option>
+          <option value="DANG_DIEN_RA" th:selected="${tt == 'DANG_DIEN_RA'}">Đang diễn ra</option>
+          <option value="DA_KET_THUC" th:selected="${tt == 'DA_KET_THUC'}">Đã kết thúc</option>
+          <option value="DA_HUY" th:selected="${tt == 'DA_HUY'}">Đã huỷ</option>
+        </select>
+        <button type="submit" class="btn-forest py-1 px-3">Lọc</button>
+      </form>
+    </div>
+
     <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
+      <table class="table table-antique table-hover align-middle mb-0">
         <thead>
           <tr>
             <th>#</th>
@@ -64,12 +86,11 @@
           <tr th:each="c : ${list}">
             <td th:text="${c.phien.maPhien}"></td>
             <td>
-              <a th:href="@{/phien/{id}(id=${c.phien.maPhien})}" class="fw-semibold text-decoration-none"
-                 th:text="${c.vp.tenVP}"></a>
+              <a th:href="@{/phien/{id}(id=${c.phien.maPhien})}" class="fw-semibold" th:text="${c.vp.tenVP}"></a>
               <div class="small text-muted" th:text="${c.soLuot} + ' lượt đặt'"></div>
             </td>
-            <td class="text-end" th:text="${fmt.vnd(c.phien.giaKD)}"></td>
-            <td class="text-end fw-semibold price-highlight" th:text="${fmt.vnd(c.phien.giaHT)}"></td>
+            <td class="text-end small" th:text="${fmt.vnd(c.phien.giaKD)}"></td>
+            <td class="text-end fw-bold price-highlight" th:text="${fmt.vnd(c.phien.giaHT)}"></td>
             <td class="small">
               <div>BĐ: <span th:text="${fmt.dt(c.phien.batDau)}"></span></div>
               <div>KT: <span th:text="${fmt.dt(c.phien.ketThuc)}"></span></div>
@@ -90,7 +111,7 @@
       </table>
     </div>
   </div>
-</div>
+</main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

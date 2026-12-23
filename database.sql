@@ -345,8 +345,8 @@ INSERT INTO VatPham (TenVP, MoTa, NienDai, TinhTrang, MaDM, MaNVDuyet, TrangThai
  (N'Tượng gỗ Di Lặc',NULL,N'Đầu thế kỷ 20',N'Tốt',2,2,'SAN_SANG');
 
 INSERT INTO HinhAnh (MaVP, DuongDan) VALUES
- (1,'/img/vp1.svg'), (2,'/img/vp2.svg'), (3,'/img/vp3.svg'),
- (4,'/img/vp4.svg'), (5,'/img/vp5.svg'), (6,'/img/vp6.svg');
+ (1,'/img/binh-gom-hoa-lam.jpg'), (2,'/img/tranh-son-mai-pho-co.jpg'), (3,'/img/tu-go-gu.jpg'),
+ (4,'/img/dia-su-men-ngoc.jpg'), (5,'/img/lu-huong-dong.jpg'), (6,'/img/tuong-go-di-lac.jpg');
 
 INSERT INTO PhienDauGia (MaVP, GiaKD, GiaHT, BatDau, KetThuc, TrangThai) VALUES
  (2,20000000,22000000,DATEADD(HOUR,-1,@n),DATEADD(DAY,30,@n),'DANG_DIEN_RA'),

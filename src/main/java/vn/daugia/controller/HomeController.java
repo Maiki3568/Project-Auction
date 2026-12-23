@@ -8,10 +8,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import vn.daugia.config.AuthUser;
 import vn.daugia.service.BizException;
 import vn.daugia.service.DanhMucService;
+import vn.daugia.service.DonHangService;
 import vn.daugia.service.PhienService;
 import vn.daugia.service.SpDao;
+import vn.daugia.service.VatPhamService;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Set;
 
 @Controller
@@ -20,17 +23,23 @@ public class HomeController {
 
     private final PhienService phienService;
     private final DanhMucService dmService;
+    private final VatPhamService vpService;
+    private final DonHangService dhService;
     private final SpDao spDao;
 
-    public HomeController(PhienService phienService, DanhMucService dmService, SpDao spDao) {
+    public HomeController(PhienService phienService, DanhMucService dmService,
+                          VatPhamService vpService, DonHangService dhService, SpDao spDao) {
         this.phienService = phienService;
         this.dmService = dmService;
+        this.vpService = vpService;
+        this.dhService = dhService;
         this.spDao = spDao;
     }
 
     @GetMapping("/")
     public String home(@RequestParam(value = "dm", required = false) Integer dm, Model m) {
         m.addAttribute("cats", dmService.treeList());
+        m.addAttribute("rootCats", dmService.findAll().stream().filter(c -> c.getMaCha() == null).limit(4).toList());
         m.addAttribute("selectedDm", dm);
         if (dm != null) {
             try {
@@ -39,8 +48,55 @@ public class HomeController {
                 dm = null;
             }
         }
-        m.addAttribute("list", phienService.list(dm));
+        List<PhienService.Card> sessions = phienService.list(dm);
+        m.addAttribute("list", sessions);
+        m.addAttribute("artifacts", vpService.listAll().stream().limit(6).toList());
+        m.addAttribute("activeSessionsByVp", vpService.findActiveSessionsByVp());
+        m.addAttribute("reviews", dhService.listDanhGia().stream().limit(3).toList());
         return "index";
+    }
+
+    @GetMapping("/phien")
+    public String listPhien(@RequestParam(value = "dm", required = false) Integer dm,
+                            @RequestParam(value = "q", required = false) String q,
+                            @RequestParam(value = "tt", required = false) String tt,
+                            @RequestParam(value = "sort", required = false) String sort,
+                            Model m) {
+        m.addAttribute("cats", dmService.treeList());
+        m.addAttribute("selectedDm", dm);
+        m.addAttribute("q", q);
+        m.addAttribute("tt", tt);
+        m.addAttribute("sort", sort);
+        if (dm != null) {
+            try {
+                m.addAttribute("selectedDmName", dmService.findById(dm).getTenDM());
+            } catch (BizException ex) {
+                dm = null;
+            }
+        }
+        m.addAttribute("list", phienService.search(dm, q, tt, sort));
+        return "phien-list";
+    }
+
+    @GetMapping("/vat-pham")
+    public String listVatPham(@RequestParam(value = "dm", required = false) Integer dm,
+                              @RequestParam(value = "q", required = false) String q,
+                              @RequestParam(value = "tt", required = false) String tt,
+                              Model m) {
+        m.addAttribute("cats", dmService.treeList());
+        m.addAttribute("rootCats", dmService.findAll().stream().filter(c -> c.getMaCha() == null).toList());
+        m.addAttribute("selectedDm", dm);
+        m.addAttribute("q", q);
+        m.addAttribute("tt", tt);
+        m.addAttribute("list", vpService.search(dm, q, tt));
+        m.addAttribute("activeSessionsByVp", vpService.findActiveSessionsByVp());
+        return "vat-pham-list";
+    }
+
+    @GetMapping("/vat-pham/{id}")
+    public String vatPhamDetail(@PathVariable int id, Model m) {
+        m.addAttribute("v", vpService.getPublicDetail(id));
+        return "vat-pham-detail";
     }
 
     @GetMapping("/phien/{id}")

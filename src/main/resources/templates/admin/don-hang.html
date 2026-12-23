@@ -2,15 +2,24 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Quản lý đơn hàng')}"></head>
 <body>
-<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: nav}"></div>
+
+<section class="page-hero page-hero-compact">
+  <div class="container">
+    <span class="eyebrow">Hậu cần &amp; CSKH</span>
+    <h1>Quản Lý Đơn Hàng</h1>
+    <p>Xác nhận đóng gói, bàn giao đơn vị vận chuyển với mã vận đơn hoặc theo dõi đơn hàng khách hàng.</p>
+  </div>
+</section>
+
+<div th:replace="~{fragments/layout :: adminNav('don-hang')}"></div>
 <div th:replace="~{fragments/layout :: alerts}"></div>
 
-<div class="container">
-  <h2 class="fw-bold mb-3">Quản lý đơn hàng</h2>
-  <div class="card-antique p-3">
+<main class="container pb-4">
+  <div class="card-antique card-gold-top p-3 p-md-4">
     <div th:if="${#lists.isEmpty(list)}" class="text-center text-muted py-4">Chưa có đơn hàng nào.</div>
     <div class="table-responsive" th:unless="${#lists.isEmpty(list)}">
-      <table class="table table-hover align-middle mb-0">
+      <table class="table table-antique table-hover align-middle mb-0">
         <thead>
           <tr>
             <th>#</th>
@@ -52,7 +61,9 @@
             <td class="text-end" style="min-width:260px">
               <form th:if="${me.hasRole('DONG_GOI') and o.dh.trangThai == 'DA_THANH_TOAN'}"
                     th:action="@{/admin/don-hang/{id}/dong-goi(id=${o.dh.maDH})}" method="post">
-                <button type="submit" class="btn btn-sm btn-primary">Xác nhận đóng gói</button>
+                <button type="submit" class="btn-forest py-1 px-3">
+                  <i class="bi bi-box-seam"></i> Xác nhận đóng gói
+                </button>
               </form>
 
               <form th:if="${me.hasRole('VAN_CHUYEN') and o.dh.trangThai == 'DA_DONG_GOI'}"
@@ -61,7 +72,7 @@
                 <input type="text" name="donViVC" class="form-control form-control-sm" placeholder="Đơn vị vận chuyển" required>
                 <div class="d-flex gap-1">
                   <input type="text" name="maVanDon" class="form-control form-control-sm" placeholder="Mã vận đơn" required>
-                  <button type="submit" class="btn btn-sm btn-success text-nowrap">Giao hàng</button>
+                  <button type="submit" class="btn-gold py-1 px-2 text-nowrap">Giao hàng</button>
                 </div>
               </form>
 
@@ -72,7 +83,7 @@
       </table>
     </div>
   </div>
-</div>
+</main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

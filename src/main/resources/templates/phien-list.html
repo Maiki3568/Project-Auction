@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Danh sách phiên đấu giá')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: nav}"></div>
+
+<section class="page-hero text-center">
+  <div class="container">
+    <span class="eyebrow">Lịch đấu giá trực tuyến</span>
+    <h1>Sàn Đấu Giá Hiện Vật</h1>
+    <p class="mx-auto">Tìm kiếm, lọc theo trạng thái và danh mục cây cha–con để tham gia các phiên đấu giá đồ cổ được kiểm định.</p>
+  </div>
+</section>
+
+<div th:replace="~{fragments/layout :: alerts}"></div>
+
+<main class="container pb-4">
+  <form class="floating-toolbar" method="get" th:action="@{/phien}">
+    <div class="row g-3 align-items-end">
+      <div class="col-lg-4 col-md-6">
+        <label for="q" class="form-label small fw-bold text-uppercase mb-1">Tìm kiếm</label>
+        <input id="q" type="search" name="q" th:value="${q}" class="form-control"
+               placeholder="Tên hiện vật, niên đại, từ khóa...">
+      </div>
+      <div class="col-lg-2 col-md-6">
+        <label for="tt" class="form-label small fw-bold text-uppercase mb-1">Trạng thái</label>
+        <select id="tt" name="tt" class="form-select">
+          <option value="">Tất cả trạng thái</option>
+          <option value="DANG_DIEN_RA" th:selected="${tt == 'DANG_DIEN_RA'}">Đang diễn ra</option>
+          <option value="CHUA_DIEN_RA" th:selected="${tt == 'CHUA_DIEN_RA'}">Chưa diễn ra</option>
+          <option value="DA_KET_THUC" th:selected="${tt == 'DA_KET_THUC'}">Đã kết thúc</option>
+          <option value="DA_HUY" th:selected="${tt == 'DA_HUY'}">Đã huỷ</option>
+        </select>
+      </div>
+      <div class="col-lg-3 col-md-6">
+        <label for="dm" class="form-label small fw-bold text-uppercase mb-1">Danh mục</label>
+        <select id="dm" name="dm" class="form-select">
+          <option value="">Tất cả danh mục</option>
+          <option th:each="n : ${cats}" th:value="${n.dm.maDM}"
+                  th:selected="${selectedDm != null and selectedDm == n.dm.maDM}"
+                  th:text="${n.indent()}"></option>
+        </select>
+      </div>
+      <div class="col-lg-2 col-md-4">
+        <label for="sort" class="form-label small fw-bold text-uppercase mb-1">Sắp xếp</label>
+        <select id="sort" name="sort" class="form-select">
+          <option value="">Ưu tiên đang mở</option>
+          <option value="sap-ket-thuc" th:selected="${sort == 'sap-ket-thuc'}">Sắp kết thúc</option>
+          <option value="moi-nhat" th:selected="${sort == 'moi-nhat'}">Mới nhất</option>
+          <option value="gia-cao" th:selected="${sort == 'gia-cao'}">Giá cao → thấp</option>
+          <option value="gia-thap" th:selected="${sort == 'gia-thap'}">Giá thấp → cao</option>
+        </select>
+      </div>
+      <div class="col-lg-1 col-md-2 d-grid">
+        <button type="submit" class="btn-forest" style="height:38px;">Lọc</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="d-flex flex-wrap justify-content-between align-items-center mt-4 mb-3 gap-2">
+    <div class="small text-muted">
+      Hiển thị <strong class="text-dark" th:text="${#lists.size(list)}">0</strong> phiên đấu giá
+      <span th:if="${selectedDmName != null}"> trong danh mục <strong th:text="${selectedDmName}"></strong> (gồm danh mục con)</span>
+    </div>
+    <a th:if="${selectedDm != null or (q != null and !q.isBlank()) or (tt != null and !tt.isBlank())}"
+       th:href="@{/phien}" class="small text-decoration-underline">Đặt lại bộ lọc</a>
+  </div>
+
+  <div th:if="${#lists.isEmpty(list)}" class="card-antique p-5 text-center text-muted">
+    <h4 class="text-dark mb-2">Không tìm thấy phiên đấu giá phù hợp</h4>
+    <p class="mb-3">Thử thay đổi từ khóa hoặc xóa bộ lọc để xem toàn bộ lịch đấu giá.</p>
+    <a th:href="@{/phien}" class="btn-forest">Xem tất cả phiên</a>
+  </div>
+
+  <div class="row g-4" th:unless="${#lists.isEmpty(list)}">
+    <div class="col-md-6 col-lg-4" th:each="c : ${list}">
+      <article class="item-card">
+        <a class="item-img-wrap" th:href="@{/phien/{id}(id=${c.phien.maPhien})}">
+          <span class="item-status-tag" th:classappend="${fmt.tagPhien(c.phien.trangThai)}"
+                th:text="${fmt.ttPhien(c.phien.trangThai)}"></span>
+          <img th:src="${c.anhChinh}" th:alt="${c.vp.tenVP}" onerror="this.src='/img/default.svg'">
+        </a>
+        <div class="item-body">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="item-cat mb-0" th:text="${c.tenDM}"></span>
+            <span class="small text-muted" th:text="'Phiên #' + ${c.phien.maPhien}"></span>
+          </div>
+          <h3>
+            <a th:href="@{/phien/{id}(id=${c.phien.maPhien})}" th:text="${c.vp.tenVP}"></a>
+          </h3>
+          <div class="small text-muted mb-2" th:if="${c.vp.nienDai != null}">
+            <i class="bi bi-hourglass-split me-1"></i><span th:text="${c.vp.nienDai}"></span>
+          </div>
+          <div class="item-meta-box">
+            <div class="d-flex justify-content-between align-items-baseline">
+              <span class="small text-muted">Giá hiện tại</span>
+              <span class="fs-5 price-highlight" th:text="${fmt.vnd(c.phien.giaHT)}"></span>
+            </div>
+            <div class="d-flex justify-content-between small text-muted mt-1">
+              <span>Khởi điểm: <span th:text="${fmt.vnd(c.phien.giaKD)}"></span></span>
+              <span th:text="${c.soLuot} + ' lượt đặt'"></span>
+            </div>
+            <div class="small text-muted mt-2 mb-3">
+              <div><i class="bi bi-play-circle me-1"></i>BĐ: <span th:text="${fmt.dtm(c.phien.batDau)}"></span></div>
+              <div><i class="bi bi-stop-circle me-1"></i>KT: <span th:text="${fmt.dtm(c.phien.ketThuc)}"></span></div>
+            </div>
+            <a th:href="@{/phien/{id}(id=${c.phien.maPhien})}" class="btn-outline-forest w-100">Vào phòng đấu giá</a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -2,38 +2,48 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Đăng nhập')}"></head>
 <body>
-<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: nav}"></div>
 <div th:replace="~{fragments/layout :: alerts}"></div>
 
-<div class="container">
+<main class="container py-5">
   <div class="row justify-content-center">
-    <div class="col-md-5 col-lg-4">
-      <div class="card-antique p-4">
-        <h3 class="fw-bold text-center mb-3">Đăng nhập</h3>
-        <div th:if="${param.error}" class="alert alert-danger py-2 small">
-          Tên đăng nhập hoặc mật khẩu không đúng.
+    <div class="col-md-6 col-lg-5 col-xl-4">
+      <div class="auth-card">
+        <div class="text-center mb-4">
+          <span class="section-eyebrow">Chào mừng trở lại</span>
+          <h1 style="font-size:28px;color:var(--primary-dark);" class="mb-2">Đăng Nhập</h1>
+          <p class="text-muted small mb-0">Truy cập tài khoản để quản lý hiện vật và tham gia các phiên đấu giá trực tuyến.</p>
         </div>
-        <div th:if="${param.logout}" class="alert alert-info py-2 small">
+
+        <div th:if="${param.error}" class="alert alert-antique-err py-2 small">
+          <i class="bi bi-exclamation-triangle-fill me-1"></i>
+          Tên đăng nhập hoặc mật khẩu không chính xác.
+        </div>
+        <div th:if="${param.logout}" class="alert alert-antique-ok py-2 small">
+          <i class="bi bi-check-circle-fill me-1"></i>
           Bạn đã đăng xuất thành công.
         </div>
+
         <form th:action="@{/login}" method="post">
           <div class="mb-3">
-            <label class="form-label">Tên đăng nhập / Tài khoản</label>
-            <input type="text" name="username" class="form-control" required autofocus>
+            <label for="username" class="form-label small fw-bold text-uppercase">Tên đăng nhập / Tài khoản</label>
+            <input id="username" type="text" name="username" class="form-control" placeholder="Nhập tên tài khoản..." required autofocus>
           </div>
           <div class="mb-3">
-            <label class="form-label">Mật khẩu</label>
-            <input type="password" name="password" class="form-control" required>
+            <label for="password" class="form-label small fw-bold text-uppercase">Mật khẩu</label>
+            <input id="password" type="password" name="password" class="form-control" placeholder="••••••••" required>
           </div>
-          <button type="submit" class="btn btn-antique w-100">Đăng nhập</button>
+          <button type="submit" class="btn-gold w-100 py-2 mt-2">Đăng Nhập Sàn</button>
         </form>
-        <div class="text-center small mt-3">
-          Chưa có tài khoản? <a th:href="@{/register}">Đăng ký ngay</a>
+
+        <div class="text-center small text-muted mt-4">
+          Chưa có tài khoản sưu tầm?
+          <a th:href="@{/register}" class="fw-semibold text-decoration-underline">Tạo tài khoản ngay</a>
         </div>
       </div>
     </div>
   </div>
-</div>
+</main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

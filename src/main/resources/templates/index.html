@@ -2,74 +2,261 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Trang chủ')}"></head>
 <body>
-<nav th:replace="~{fragments/layout :: nav}"></nav>
+<div th:replace="~{fragments/layout :: nav}"></div>
 <div th:replace="~{fragments/layout :: alerts}"></div>
 
-<div class="container">
-  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-    <div>
-      <h2 class="mb-0 fw-bold">Phiên đấu giá đồ cổ</h2>
-      <p class="text-muted mb-0" th:if="${selectedDmName != null}">
-        Đang lọc danh mục: <strong th:text="${selectedDmName}"></strong> (gồm cả danh mục con)
-      </p>
+<main>
+  <!-- HERO BANNER -->
+  <section class="index-hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <span class="hero-tag">AUCTIQUE &bull; ĐẤU GIÁ NGHỆ THUẬT &amp; ĐỒ CỔ</span>
+        <h1>Hiện Vật Giá Trị.<br>Câu Chuyện Tiếp Nối.</h1>
+        <p>
+          Nơi lưu giữ, giám định và đấu giá các tác phẩm gốm sứ cổ, tranh sơn mài, đồ đồng và nội thất gỗ quý có nguồn gốc minh bạch, quy trình cọc và trả giá công bằng theo thời gian thực.
+        </p>
+
+        <form th:action="@{/phien}" method="get" class="hero-search">
+          <input type="text" name="q" placeholder="Tìm tên hiện vật, niên đại, danh mục...">
+          <button type="submit" class="btn-gold">Tìm kiếm</button>
+        </form>
+
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <a th:href="@{/phien}" class="btn-outline-gold">
+            <i class="bi bi-hammer"></i> Khám phá phiên đấu giá
+          </a>
+          <a th:href="@{/vat-pham}" class="btn-outline-gold" style="border-color:rgba(255,255,255,0.4);color:#FFF;">
+            <i class="bi bi-collection"></i> Xem bộ sưu tập
+          </a>
+        </div>
+      </div>
+
+      <div class="hero-image-frame">
+        <img src="/img/1.jpg" alt="Hiện vật đồ cổ được giám định"
+             onerror="this.src='/img/vp5.svg'">
+        <div class="hero-badge">
+          <strong style="display:block;font-size:20px;line-height:1.1;">100%</strong>
+          <span style="font-size:10px;letter-spacing:0.12em;">ĐÃ GIÁM ĐỊNH</span>
+        </div>
+      </div>
     </div>
-    <form th:action="@{/}" method="get" class="d-flex align-items-center gap-2">
-      <select name="dm" class="form-select form-select-sm" style="min-width:220px">
-        <option value="">-- Tất cả danh mục --</option>
-        <option th:each="n : ${cats}"
-                th:value="${n.dm.maDM}"
-                th:selected="${selectedDm != null and selectedDm == n.dm.maDM}"
-                th:text="${n.indent()}"></option>
-      </select>
-      <button type="submit" class="btn btn-sm btn-antique">Lọc</button>
-      <a th:if="${selectedDm != null}" th:href="@{/}" class="btn btn-sm btn-outline-secondary">Xoá lọc</a>
-    </form>
-  </div>
+  </section>
 
-  <div th:if="${#lists.isEmpty(list)}" class="card-antique p-5 text-center text-muted">
-    Hiện chưa có phiên đấu giá nào trong danh mục này.
-  </div>
+  <!-- TRUST BAR -->
+  <section class="trust-section">
+    <div class="container trust-grid">
+      <div class="trust-item">
+        <div class="trust-icon"><i class="bi bi-file-earmark-text"></i></div>
+        <div class="trust-content">
+          <strong>Nguồn Gốc Minh Bạch</strong>
+          <span>Hồ sơ xuất xứ rõ ràng</span>
+        </div>
+      </div>
+      <div class="trust-item">
+        <div class="trust-icon"><i class="bi bi-patch-check"></i></div>
+        <div class="trust-content">
+          <strong>Giám Định Chuyên Gia</strong>
+          <span>Thẩm định trước khi mở phiên</span>
+        </div>
+      </div>
+      <div class="trust-item">
+        <div class="trust-icon"><i class="bi bi-shield-lock"></i></div>
+        <div class="trust-content">
+          <strong>Giao Dịch An Toàn</strong>
+          <span>Đặt cọc 10% &amp; hoàn tự động</span>
+        </div>
+      </div>
+      <div class="trust-item">
+        <div class="trust-icon"><i class="bi bi-box-seam"></i></div>
+        <div class="trust-content">
+          <strong>Vận Chuyển Chuyên Dụng</strong>
+          <span>Đóng gói &amp; mã vận đơn đầy đủ</span>
+        </div>
+      </div>
+    </div>
+  </section>
 
-  <div class="row g-4" th:unless="${#lists.isEmpty(list)}">
-    <div class="col-md-6 col-lg-4" th:each="c : ${list}">
-      <div class="card-antique card-link-hover h-100 d-flex flex-column">
-        <a th:href="@{/phien/{id}(id=${c.phien.maPhien})}">
-          <img th:src="${c.anhChinh}" th:alt="${c.vp.tenVP}" class="thumb-img"
-               onerror="this.src='/img/default.svg'">
-        </a>
-        <div class="p-3 d-flex flex-column flex-grow-1">
-          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-            <span class="badge bg-light text-dark border" th:text="${c.tenDM}"></span>
-            <span class="badge" th:classappend="${fmt.badgePhien(c.phien.trangThai)}"
+  <!-- FEATURED AUCTION SESSIONS -->
+  <section class="container mt-5 pt-2">
+    <div class="sec-header">
+      <div>
+        <span class="section-eyebrow">LIVE &amp; UPCOMING</span>
+        <h2>Phiên Đấu Giá Nổi Bật</h2>
+        <p th:if="${selectedDmName == null}">Theo dõi các phiên đang mở và sắp diễn ra dành cho nhà sưu tập</p>
+        <p th:if="${selectedDmName != null}">
+          Đang lọc danh mục: <strong th:text="${selectedDmName}"></strong> (gồm cả danh mục con)
+          — <a th:href="@{/}" class="text-decoration-underline">Xoá lọc</a>
+        </p>
+      </div>
+      <a class="btn-outline-forest" th:href="@{/phien}">Xem tất cả phiên <i class="bi bi-arrow-right"></i></a>
+    </div>
+
+    <div th:if="${#lists.isEmpty(list)}" class="card-antique p-5 text-center text-muted">
+      Hiện chưa có phiên đấu giá nào trong danh mục này.
+    </div>
+
+    <div class="row g-4" th:unless="${#lists.isEmpty(list)}">
+      <div class="col-md-6 col-lg-4" th:each="c : ${list}">
+        <article class="item-card">
+          <a class="item-img-wrap" th:href="@{/phien/{id}(id=${c.phien.maPhien})}">
+            <span class="item-status-tag" th:classappend="${fmt.tagPhien(c.phien.trangThai)}"
                   th:text="${fmt.ttPhien(c.phien.trangThai)}"></span>
+            <img th:src="${c.anhChinh}" th:alt="${c.vp.tenVP}" onerror="this.src='/img/default.svg'">
+          </a>
+          <div class="item-body">
+            <span class="item-cat" th:text="${c.tenDM}"></span>
+            <h3>
+              <a th:href="@{/phien/{id}(id=${c.phien.maPhien})}" th:text="${c.vp.tenVP}"></a>
+            </h3>
+            <div class="small text-muted mb-2" th:if="${c.vp.nienDai != null}">
+              <i class="bi bi-hourglass-split me-1"></i>Niên đại: <span th:text="${c.vp.nienDai}"></span>
+            </div>
+            <div class="item-meta-box">
+              <div class="d-flex justify-content-between align-items-baseline">
+                <span class="small text-muted">Giá hiện tại</span>
+                <span class="fs-5 price-highlight" th:text="${fmt.vnd(c.phien.giaHT)}"></span>
+              </div>
+              <div class="d-flex justify-content-between small text-muted mt-1">
+                <span>Khởi điểm: <span th:text="${fmt.vnd(c.phien.giaKD)}"></span></span>
+                <span><i class="bi bi-people me-1"></i><span th:text="${c.soLuot} + ' lượt'"></span></span>
+              </div>
+              <div class="small text-muted mt-2 mb-3">
+                <i class="bi bi-clock me-1"></i>KT: <span th:text="${fmt.dtm(c.phien.ketThuc)}"></span>
+              </div>
+              <a th:href="@{/phien/{id}(id=${c.phien.maPhien})}" class="btn-forest w-100">
+                Vào phòng đấu giá
+              </a>
+            </div>
           </div>
-          <h5 class="fw-bold mb-1">
-            <a th:href="@{/phien/{id}(id=${c.phien.maPhien})}" class="text-decoration-none text-dark"
-               th:text="${c.vp.tenVP}"></a>
-          </h5>
-          <div class="small text-muted mb-2" th:if="${c.vp.nienDai != null}">
-            Niên đại: <span th:text="${c.vp.nienDai}"></span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- EDITORIAL CATEGORY GALLERY -->
+  <section class="container mt-5 pt-4" th:if="${rootCats != null and !rootCats.isEmpty()}">
+    <div class="sec-header">
+      <div>
+        <span class="section-eyebrow">EXPLORE THE COLLECTION</span>
+        <h2>Danh Mục Hiện Vật</h2>
+        <p>Khám phá những giá trị nghệ thuật và di sản qua từng dòng đồ cổ</p>
+      </div>
+      <a class="btn-outline-forest" th:href="@{/vat-pham}">Khám phá toàn bộ <i class="bi bi-arrow-up-right"></i></a>
+    </div>
+
+    <div class="category-gallery">
+      <a class="category-card" th:each="cat, st : ${rootCats}" th:href="@{/phien(dm=${cat.maDM})}">
+        <div class="category-image">
+          <img th:src="${cat.maDM == 1 ? '/img/binh-gom-hoa-lam.jpg' : (cat.maDM == 2 ? '/img/tu-go-gu.jpg' : (cat.maDM == 3 ? '/img/tranh-son-mai-pho-co.jpg' : (cat.maDM == 4 ? '/img/lu-huong-dong.jpg' : '/img/default.svg')))}"
+               th:alt="${cat.tenDM}" onerror="this.src='/img/default.svg'">
+          <div class="category-overlay"></div>
+          <span class="category-number" th:text="${'0' + (st.index + 1)}">01</span>
+          <span class="category-explore">
+            <span>Xem phiên đấu giá</span>
+            <span class="category-arrow"><i class="bi bi-arrow-up-right"></i></span>
+          </span>
+        </div>
+        <div class="category-info">
+          <div>
+            <h3 th:text="${cat.tenDM}">Danh mục</h3>
+            <p th:text="${cat.moTa ?: 'Khám phá các hiện vật tuyển chọn thuộc nhóm ' + cat.tenDM}"></p>
           </div>
-          <div class="mt-auto pt-2 border-top">
-            <div class="d-flex justify-content-between align-items-baseline">
-              <span class="small text-muted">Giá hiện tại</span>
-              <span class="fs-5 price-highlight" th:text="${fmt.vnd(c.phien.giaHT)}"></span>
+          <span class="small text-muted" th:text="${'0' + (st.index + 1) + ' / 0' + #lists.size(rootCats)}"></span>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- COLLECTION ARTIFACTS PREVIEW -->
+  <section class="container mt-5 pt-4" th:if="${artifacts != null and !artifacts.isEmpty()}">
+    <div class="sec-header">
+      <div>
+        <span class="section-eyebrow">CURATED ARCHIVE</span>
+        <h2>Bộ Sưu Tập Hiện Vật</h2>
+        <p>Những cổ vật đang lưu trữ, chờ duyệt hoặc sẵn sàng lên sàn</p>
+      </div>
+      <a class="btn-outline-forest" th:href="@{/vat-pham}">Xem toàn bộ bộ sưu tập <i class="bi bi-arrow-right"></i></a>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-4" th:each="item : ${artifacts}">
+        <article class="item-card">
+          <a class="item-img-wrap" th:href="@{/vat-pham/{id}(id=${item.vp.maVP})}">
+            <span class="item-status-tag" th:classappend="${fmt.tagVp(item.vp.trangThai)}"
+                  th:text="${fmt.ttVp(item.vp.trangThai)}"></span>
+            <img th:src="${item.anhChinh()}" th:alt="${item.vp.tenVP}" onerror="this.src='/img/default.svg'">
+          </a>
+          <div class="item-body">
+            <span class="item-cat" th:text="${item.tenDM}"></span>
+            <h3>
+              <a th:href="@{/vat-pham/{id}(id=${item.vp.maVP})}" th:text="${item.vp.tenVP}"></a>
+            </h3>
+            <p class="small text-muted mb-3"
+               th:text="${item.vp.moTa ?: (item.vp.nienDai != null ? 'Niên đại: ' + item.vp.nienDai : 'Hiện vật đồ cổ đã được đưa vào hồ sơ lưu trữ.')}"></p>
+            <div class="item-meta-box d-flex justify-content-between align-items-center gap-2">
+              <span class="small text-muted">
+                <i class="bi bi-shield-check me-1"></i>
+                <span th:text="${item.vp.tinhTrang ?: 'Đang cập nhật'}"></span>
+              </span>
+              <a th:href="@{/vat-pham/{id}(id=${item.vp.maVP})}" class="btn-outline-forest py-1 px-3">Chi tiết</a>
             </div>
-            <div class="d-flex justify-content-between small text-muted mb-2">
-              <span>Khởi điểm: <span th:text="${fmt.vnd(c.phien.giaKD)}"></span></span>
-              <span th:text="${c.soLuot} + ' lượt đặt'"></span>
-            </div>
-            <div class="small text-muted mb-3">
-              <div>Bắt đầu: <span th:text="${fmt.dtm(c.phien.batDau)}"></span></div>
-              <div>Kết thúc: <span th:text="${fmt.dtm(c.phien.ketThuc)}"></span></div>
-            </div>
-            <a th:href="@{/phien/{id}(id=${c.phien.maPhien})}" class="btn btn-antique btn-sm w-100">Xem chi tiết</a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURE STORY BAND -->
+  <section class="feature-band mt-5">
+    <div class="container feature-grid">
+      <div class="feature-photo">
+        <img src="/img/2.jpg" alt="Quy trình đấu giá minh bạch" onerror="this.src='/img/vp2.svg'">
+      </div>
+      <div>
+        <span class="section-eyebrow">QUY TRÌNH 4 BƯỚC</span>
+        <h2 style="font-size:30px;color:var(--primary-dark);" class="mb-3">
+          Giá trị của một hiện vật nằm trong câu chuyện của nó
+        </h2>
+        <p class="text-muted mb-4">
+          Mỗi phiên đấu giá trên Auctique tuân thủ nghiêm ngặt quy trình giám định, duyệt vật phẩm, đặt cọc và xử lý đồng thời bằng cơ sở dữ liệu SQL Server để bảo đảm công bằng tuyệt đối.
+        </p>
+        <div class="vstack gap-2 mb-4 small">
+          <div><strong class="text-dark">1. Đăng ký tài khoản &amp; khám phá:</strong> Xem chi tiết hình ảnh, niên đại, tình trạng bảo quản.</div>
+          <div><strong class="text-dark">2. Đặt cọc 10% giá khởi điểm:</strong> Tự động hoàn cọc nếu bạn không thắng hoặc phiên bị huỷ.</div>
+          <div><strong class="text-dark">3. Đặt giá thời gian thực:</strong> Lịch sử giá ẩn danh tự động cập nhật mỗi 3 giây.</div>
+          <div><strong class="text-dark">4. Thanh toán, nhận hàng &amp; đánh giá:</strong> Cọc được trừ trực tiếp vào đơn hàng thắng cuộc.</div>
+        </div>
+        <a class="btn-gold" th:href="@{/phien}">Bắt đầu tham gia đấu giá</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- REVIEWS SHOWCASE -->
+  <section class="container mt-5 pt-2" th:if="${reviews != null and !reviews.isEmpty()}">
+    <div class="sec-header">
+      <div>
+        <span class="section-eyebrow">COLLECTOR VOICES</span>
+        <h2>Đánh Giá Từ Nhà Sưu Tập</h2>
+        <p>Nhận xét thực tế từ người mua sau khi hoàn tất nhận hàng</p>
+      </div>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4" th:each="r : ${reviews}">
+        <div class="card-antique card-gold-top p-4 h-100">
+          <div class="text-warning mb-2">
+            <i class="bi bi-star-fill" th:each="i : ${#numbers.sequence(1, r.dg.soSao)}"></i>
+          </div>
+          <p class="mb-3 text-muted" style="font-style:italic;"
+             th:text="${r.dg.noiDung ?: 'Rất hài lòng với hiện vật và chất lượng đóng gói.'}"></p>
+          <div class="mt-auto pt-2 border-top small">
+            <strong class="text-dark d-block" th:text="${r.tenNguoiDG}"></strong>
+            <span class="text-muted" th:text="'Đã mua: ' + ${r.tenVP}"></span>
           </div>
         </div>
       </div>
     </div>
-  </div>
-</div>
+  </section>
+</main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
