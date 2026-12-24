@@ -87,11 +87,20 @@ public class AuthBizService {
 
     public List<CustomerRow> listCustomers() {
         List<NguoiDung> users = ndRepo.findAll();
+        if (users.isEmpty()) return List.of();
+        java.util.Map<Integer, Integer> dkCounts = new java.util.HashMap<>();
+        for (Object[] row : dkRepo.countGroupByMaND()) {
+            dkCounts.put((Integer) row[0], ((Number) row[1]).intValue());
+        }
+        java.util.Map<Integer, Integer> dhCounts = new java.util.HashMap<>();
+        for (Object[] row : dhRepo.countGroupByMaNguoiMua()) {
+            dhCounts.put((Integer) row[0], ((Number) row[1]).intValue());
+        }
         List<CustomerRow> rows = new ArrayList<>();
         for (NguoiDung u : users) {
-            int dkCount = dkRepo.findByMaNDOrderByThoiDiemDesc(u.getMaND()).size();
-            int dhCount = dhRepo.findByMaNguoiMuaOrderByMaDHDesc(u.getMaND()).size();
-            rows.add(new CustomerRow(u, dkCount, dhCount));
+            rows.add(new CustomerRow(u,
+                    dkCounts.getOrDefault(u.getMaND(), 0),
+                    dhCounts.getOrDefault(u.getMaND(), 0)));
         }
         return rows;
     }

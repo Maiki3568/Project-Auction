@@ -97,13 +97,19 @@ public class PhienService {
             }
         }
 
+        Map<Integer, Integer> bidCountMap = new HashMap<>();
+        if (!sessions.isEmpty()) {
+            List<Integer> phienIds = sessions.stream().map(PhienDauGia::getMaPhien).toList();
+            for (Object[] row : luotRepo.countByPhienIds(phienIds)) {
+                bidCountMap.put((Integer) row[0], ((Number) row[1]).intValue());
+            }
+        }
+
         List<Card> cards = new ArrayList<>();
         for (PhienDauGia p : sessions) {
             VatPham v = vpMap.get(p.getMaVP());
             if (v == null) continue;
-            List<DangKy> dks = dkRepo.findByMaPhien(p.getMaPhien());
-            int count = dks.isEmpty() ? 0
-                    : luotRepo.findByMaDKInOrderBySoTienDescThoiDiemDesc(dks.stream().map(DangKy::getMaDK).toList()).size();
+            int count = bidCountMap.getOrDefault(p.getMaPhien(), 0);
             cards.add(new Card(p, v, dmMap.getOrDefault(v.getMaDM(), ""),
                     imgMap.getOrDefault(v.getMaVP(), "/img/default.svg"), count));
         }

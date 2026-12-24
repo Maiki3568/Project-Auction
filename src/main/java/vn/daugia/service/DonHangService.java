@@ -138,15 +138,13 @@ public class DonHangService {
             dgMap.put(d.getMaDH(), d);
         }
 
+        Map<String, BigDecimal> cocMap = loadCocMap(pMap.keySet());
         List<UserView> out = new ArrayList<>();
         for (DonHang dh : list) {
             KetQua kq = kqMap.get(dh.getMaKQ());
             PhienDauGia p = kq != null ? pMap.get(kq.getMaPhien()) : null;
             VatPham vp = p != null ? vpMap.get(p.getMaVP()) : null;
-            BigDecimal coc = BigDecimal.ZERO;
-            if (p != null) {
-                coc = dkRepo.findByMaNDAndMaPhien(maND, p.getMaPhien()).map(DangKy::getTienCoc).orElse(BigDecimal.ZERO);
-            }
+            BigDecimal coc = p != null ? cocMap.getOrDefault(maND + ":" + p.getMaPhien(), BigDecimal.ZERO) : BigDecimal.ZERO;
             BigDecimal conLai = calcConLai(dh, coc);
             out.add(new UserView(dh, p != null ? p.getMaPhien() : 0,
                     vp != null ? vp.getTenVP() : "",
@@ -167,16 +165,14 @@ public class DonHangService {
             ndMap.put(u.getMaND(), u);
         }
 
+        Map<String, BigDecimal> cocMap = loadCocMap(pMap.keySet());
         List<AdminView> out = new ArrayList<>();
         for (DonHang dh : list) {
             KetQua kq = kqMap.get(dh.getMaKQ());
             PhienDauGia p = kq != null ? pMap.get(kq.getMaPhien()) : null;
             VatPham vp = p != null ? vpMap.get(p.getMaVP()) : null;
             NguoiDung nd = ndMap.get(dh.getMaNguoiMua());
-            BigDecimal coc = BigDecimal.ZERO;
-            if (p != null) {
-                coc = dkRepo.findByMaNDAndMaPhien(dh.getMaNguoiMua(), p.getMaPhien()).map(DangKy::getTienCoc).orElse(BigDecimal.ZERO);
-            }
+            BigDecimal coc = p != null ? cocMap.getOrDefault(dh.getMaNguoiMua() + ":" + p.getMaPhien(), BigDecimal.ZERO) : BigDecimal.ZERO;
             out.add(new AdminView(dh, p != null ? p.getMaPhien() : 0,
                     vp != null ? vp.getTenVP() : "",
                     nd != null ? nd.getHoTen() : "",
@@ -239,6 +235,15 @@ public class DonHangService {
                     nd != null ? nd.getTenDN() : ""));
         }
         return out;
+    }
+
+    private Map<String, BigDecimal> loadCocMap(Collection<Integer> phienIds) {
+        Map<String, BigDecimal> m = new HashMap<>();
+        if (phienIds.isEmpty()) return m;
+        for (DangKy d : dkRepo.findByMaPhienIn(phienIds)) {
+            m.put(d.getMaND() + ":" + d.getMaPhien(), d.getTienCoc());
+        }
+        return m;
     }
 
     private static BigDecimal calcConLai(DonHang dh, BigDecimal coc) {
