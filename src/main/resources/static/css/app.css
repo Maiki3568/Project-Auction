@@ -24,7 +24,8 @@ body {
   margin: 0;
   background-color: var(--bg-paper);
   color: var(--text-main);
-  font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: 'Be Vietnam Pro', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
   font-size: 15px;
   line-height: 1.6;
   display: flex;
@@ -33,8 +34,9 @@ body {
 }
 
 h1, h2, h3, h4, .brand-title, .font-serif {
-  font-family: 'Cinzel', Georgia, serif;
-  letter-spacing: 0.02em;
+  font-family: 'Lora', Georgia, 'Times New Roman', serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 a {
@@ -84,7 +86,7 @@ main { flex: 1 0 auto; }
 }
 .brand img { height: 42px; width: 42px; }
 .brand-copy strong {
-  font-family: 'Cinzel', Georgia, serif;
+  font-family: 'Lora', Georgia, 'Times New Roman', serif;
   font-size: 20px;
   color: var(--primary-dark);
   display: block;
@@ -176,7 +178,7 @@ main { flex: 1 0 auto; }
   align-items: center;
   justify-content: center;
   color: var(--gold-accent);
-  font-family: 'Cinzel', Georgia, serif;
+  font-family: 'Lora', Georgia, 'Times New Roman', serif;
   font-size: 15px;
   font-weight: 700;
   text-transform: uppercase;
@@ -538,7 +540,7 @@ main { flex: 1 0 auto; }
   color: #FFF;
   padding: 16px 22px;
   border-radius: 4px;
-  font-family: 'Cinzel', Georgia, serif;
+  font-family: 'Lora', Georgia, 'Times New Roman', serif;
   box-shadow: 0 12px 24px rgba(0,0,0,0.2);
 }
 
@@ -655,7 +657,7 @@ main { flex: 1 0 auto; }
   top: 15px;
   left: 16px;
   color: #FFF;
-  font-family: 'Cinzel', Georgia, serif;
+  font-family: 'Lora', Georgia, 'Times New Roman', serif;
   font-size: 12px;
   letter-spacing: 0.12em;
   border-bottom: 1px solid var(--gold-accent);
@@ -734,6 +736,7 @@ main { flex: 1 0 auto; }
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
   transition: transform 0.45s ease;
 }
 .item-card:hover .item-img-wrap img { transform: scale(1.05); }
@@ -782,6 +785,7 @@ main { flex: 1 0 auto; }
 .price-highlight {
   color: var(--red-accent);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .item-meta-box {
   margin-top: auto;
@@ -953,11 +957,12 @@ main { flex: 1 0 auto; }
 .kpi-icon.gold { background: var(--gold-soft); color: var(--gold-hover); }
 .kpi-icon.red { background: var(--red-soft); color: var(--red-accent); }
 .kpi-value {
-  font-family: 'Cinzel', Georgia, serif;
+  font-family: 'Lora', Georgia, 'Times New Roman', serif;
   font-size: 24px;
   font-weight: 700;
   color: var(--primary-dark);
   line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 .kpi-label {
   font-size: 12px;
