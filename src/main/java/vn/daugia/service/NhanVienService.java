@@ -3,6 +3,7 @@ package vn.daugia.service;
 import org.springframework.dao.DataAccessException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import vn.daugia.dto.NhanVienForm;
 import vn.daugia.entity.NhanVien;
 import vn.daugia.repo.NguoiDungRepo;
@@ -40,6 +41,7 @@ public class NhanVienService {
         return f;
     }
 
+    @Transactional
     public void save(NhanVienForm f) {
         String tk = f.getTaiKhoan().trim();
         if (!VALID_ROLES.contains(f.getChucVu())) {
@@ -59,6 +61,12 @@ public class NhanVienService {
             nv = nvRepo.findById(f.getMaNV()).orElseThrow(() -> new BizException("Không tìm thấy nhân viên."));
             if (nvRepo.existsByTaiKhoanAndMaNVNot(tk, nv.getMaNV()) || ndRepo.existsByTenDN(tk)) {
                 throw new BizException("Tài khoản đã tồn tại.");
+            }
+            if ("QUAN_TRI".equals(nv.getChucVu()) && !"QUAN_TRI".equals(f.getChucVu())) {
+                List<Integer> adminIds = nvRepo.lockAdminIds();
+                if (adminIds.size() <= 1) {
+                    throw new BizException("Không thể đổi chức vụ của Quản trị viên duy nhất trong hệ thống.");
+                }
             }
             if (f.getMatKhau() != null && !f.getMatKhau().isBlank()) {
                 if (f.getMatKhau().length() < 6) {
