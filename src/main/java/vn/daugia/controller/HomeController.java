@@ -44,14 +44,15 @@ public class HomeController {
     public String home(@RequestParam(value = "dm", required = false) Integer dm, Model m) {
         m.addAttribute("cats", dmService.treeList());
         m.addAttribute("rootCats", dmService.findAll().stream().filter(c -> c.getMaCha() == null).limit(4).toList());
-        m.addAttribute("selectedDm", dm);
         if (dm != null) {
             try {
                 m.addAttribute("selectedDmName", dmService.findById(dm).getTenDM());
             } catch (BizException ex) {
                 dm = null;
+                m.addAttribute("err", "Danh mục bạn chọn không tồn tại. Đang hiển thị tất cả.");
             }
         }
+        m.addAttribute("selectedDm", dm);
         List<PhienService.Card> sessions = phienService.list(dm);
         m.addAttribute("list", sessions);
         m.addAttribute("artifacts", vpService.listPublic().stream().limit(6).toList());
@@ -67,7 +68,6 @@ public class HomeController {
                             @RequestParam(value = "sort", required = false) String sort,
                             Model m) {
         m.addAttribute("cats", dmService.treeList());
-        m.addAttribute("selectedDm", dm);
         m.addAttribute("q", q);
         m.addAttribute("tt", tt);
         m.addAttribute("sort", sort);
@@ -76,8 +76,10 @@ public class HomeController {
                 m.addAttribute("selectedDmName", dmService.findById(dm).getTenDM());
             } catch (BizException ex) {
                 dm = null;
+                m.addAttribute("err", "Danh mục bạn chọn không tồn tại. Đang hiển thị tất cả.");
             }
         }
+        m.addAttribute("selectedDm", dm);
         m.addAttribute("list", phienService.search(dm, q, tt, sort));
         return "phien-list";
     }
@@ -89,6 +91,14 @@ public class HomeController {
                               Model m) {
         m.addAttribute("cats", dmService.treeList());
         m.addAttribute("rootCats", dmService.findAll().stream().filter(c -> c.getMaCha() == null).toList());
+        if (dm != null) {
+            try {
+                dmService.findById(dm);
+            } catch (BizException ex) {
+                dm = null;
+                m.addAttribute("err", "Danh mục bạn chọn không tồn tại. Đang hiển thị tất cả.");
+            }
+        }
         m.addAttribute("selectedDm", dm);
         m.addAttribute("q", q);
         m.addAttribute("tt", tt);
