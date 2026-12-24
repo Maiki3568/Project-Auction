@@ -4,17 +4,21 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.propertyeditors.StringTrimmerEditor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import vn.daugia.service.BizException;
 
+import java.beans.PropertyEditorSupport;
 import java.util.Map;
 
 @ControllerAdvice
@@ -22,8 +26,23 @@ public class GlobalAdvice {
     private static final Logger log = LoggerFactory.getLogger(GlobalAdvice.class);
     private final Fmt fmt;
 
+    private static final PropertyEditorSupport NO_TRIM_STRING = new PropertyEditorSupport() {
+        @Override
+        public void setAsText(String text) {
+            setValue(text);
+        }
+    };
+
     public GlobalAdvice(Fmt fmt) {
         this.fmt = fmt;
+    }
+
+    @InitBinder
+    public void initBinder(WebDataBinder binder) {
+        binder.registerCustomEditor(String.class, new StringTrimmerEditor(false));
+        for (String pwField : new String[]{"matKhau", "matKhauCu", "matKhauMoi", "xacNhan", "password"}) {
+            binder.registerCustomEditor(String.class, pwField, NO_TRIM_STRING);
+        }
     }
 
     @ModelAttribute("me")
