@@ -1,259 +1,469 @@
-<<<<<<< HEAD
-# Đấu giá đồ cổ trực tuyến (Java 21 + Spring Boot 4.1.4 + SQL Server)
+# Auctique — Hệ Thống Đấu Giá Đồ Cổ Trực Tuyến
 
-Ứng dụng web đấu giá đồ cổ trực tuyến dùng **Spring Boot 4.1.4**, **Thymeleaf**, **Spring Security**, **Spring Data JPA** (đọc dữ liệu), **JdbcTemplate** (gọi thủ tục SQL Server `usp_...`), **Bootstrap 5** và **Microsoft SQL Server**.
+Ứng dụng web đấu giá đồ cổ trực tuyến theo kiến trúc nguyên khối (**Monolithic SSR**): **Spring Boot 4.1.4**, **Thymeleaf**, **Spring Security 7.1.4**, **Spring Data JPA**, **JdbcTemplate** (gọi Stored Procedure SQL Server `usp_*`), **Bootstrap 5.3.3** và **Microsoft SQL Server**.
+
+> **Lưu ý kiến trúc:** Backend và Frontend (Thymeleaf HTML/CSS/JS) chạy **chung một tiến trình** tại cổng `8080`. Dự án **không có** Frontend dev server riêng (như React/Vite/Node.js) và **không có** Swagger/OpenAPI.
 
 ---
 
-## 1. Cài đặt & chạy nhanh chỉ bằng 1 câu lệnh (Windows)
+## Mục lục
 
-Mở **PowerShell bằng quyền Run as Administrator**, `cd` vào thư mục dự án rồi chạy **đúng 1 câu lệnh**:
+1. [Tổng quan dự án](#1-tổng-quan-dự-án)
+2. [Công nghệ sử dụng](#2-công-nghệ-sử-dụng)
+3. [Cấu trúc thư mục](#3-cấu-trúc-thư-mục)
+4. [Yêu cầu môi trường](#4-yêu-cầu-môi-trường)
+5. [Hướng dẫn cài đặt & chạy dự án (Windows PowerShell)](#5-hướng-dẫn-cài-đặt--chạy-dự-án-windows-powershell)
+6. [Biến môi trường & cấu hình](#6-biến-môi-trường--cấu-hình)
+7. [Tài khoản mẫu & dữ liệu seed](#7-tài-khoản-mẫu--dữ-liệu-seed)
+8. [Danh sách API & Endpoints](#8-danh-sách-api--endpoints)
+9. [Các lệnh hữu ích khác](#9-các-lệnh-hữu-ích-khác)
+10. [Xử lý lỗi thường gặp](#10-xử-lý-lỗi-thường-gặp)
+
+---
+
+## 1. Tổng quan dự án
+
+### Mục đích hệ thống
+Hệ thống **Auctique (`DauGiaDoCo`)** mô phỏng trọn vẹn vòng đời đấu giá đồ cổ trực tuyến:
+1. Quản trị viên thêm danh mục cây cha–con và nhập thông tin, hình ảnh vật phẩm đồ cổ.
+2. Người giám định cập nhật niên đại, tình trạng bảo quản khi vật phẩm đang chờ duyệt.
+3. Người duyệt kiểm duyệt vật phẩm (`CHO_DUYET` → `SAN_SANG`).
+4. Quản trị viên tạo phiên đấu giá (tối đa 1 phiên chưa kết thúc cho mỗi vật phẩm; vật phẩm đã bán không thể đấu giá lại).
+5. Người dùng đăng ký tham gia, nộp **tiền cọc 10% giá khởi điểm** (`CEILING(GiaKD * 0.1)`, thanh toán mô phỏng) và đặt giá ẩn danh cạnh tranh theo thời gian thực (tự cập nhật mỗi 3 giây qua `/api/phien/{id}`).
+6. Hết giờ, `PhienScheduler` (chu kỳ 5 giây) gọi `usp_CapNhatPhien` → `usp_ChotPhien`: tạo `KetQua`, sinh `DonHang` cho người thắng và tự động hoàn cọc (`DA_HOAN`) cho người thua (hoặc hoàn toàn bộ nếu không ai đặt giá / huỷ phiên).
+7. Người thắng thanh toán phần còn lại (`TongTien - TienCoc`) → Đóng gói → Giao hàng (kèm đơn vị vận chuyển & mã vận đơn) → Xác nhận đã nhận hàng → Đánh giá **1 lần** (1–5 sao).
+
+### Vai trò người dùng & tính năng theo từng vai trò
+
+| Vai trò (Role) | Mã quyền trong DB / Security | Tính năng chính |
+|---|---|---|
+| **Khách vãng lai** | Chưa đăng nhập | Xem trang chủ (`/`), tìm/lọc phiên đấu giá (`/phien`), xem bộ sưu tập vật phẩm đã duyệt (`/vat-pham`, ẩn vật phẩm `CHO_DUYET` và ẩn tên nhân viên duyệt), xem chi tiết phiên & lịch sử giá ẩn danh (`/phien/{id}`), đăng ký tài khoản (`/register`), đăng nhập (`/login`). |
+| **Người dùng** | `USER` | Mọi quyền khách + đăng ký & nộp cọc 10% (`/phien/{id}/dang-ky`), đặt giá số nguyên VND hợp lệ (`/phien/{id}/dat-gia`), xem phiên đã đăng ký & trạng thái cọc (`/toi/dang-ky`), xem lịch sử giao dịch cọc/đơn hàng (`/toi/thanh-toan`), quản lý đơn thắng (thanh toán phần còn lại, xác nhận nhận hàng, đánh giá 1 lần tại `/toi/don-hang`), cập nhật hồ sơ & đổi mật khẩu (`/toi/ho-so`). |
+| **Quản trị viên** | `QUAN_TRI` | Bảng điều khiển tổng quan có KPI doanh thu (`/admin`), quản lý danh mục cây cha–con chống vòng lặp (`/admin/danh-muc`), thêm/sửa vật phẩm + tải nhiều ảnh lưu tại `media/vat-pham/` (`/admin/vat-pham`, khoá sửa khi đang đấu giá hoặc đã bán), tạo/huỷ phiên đấu giá (`/admin/phien`), quản lý nhân viên & bảo vệ không cho hạ quyền `QUAN_TRI` cuối cùng (`/admin/nhan-vien`), xem danh sách khách hàng (`/admin/nguoi-dung`), đổi mật khẩu (`/toi/ho-so`). |
+| **Người giám định** | `GIAM_DINH` | Xem bảng điều khiển (`/admin`, không có KPI doanh thu), cập nhật niên đại & tình trạng bảo quản cho vật phẩm đang `CHO_DUYET` (`/admin/vat-pham`), đổi mật khẩu (`/toi/ho-so`). |
+| **Người duyệt vật phẩm** | `DUYET` | Xem bảng điều khiển (`/admin`, không có KPI doanh thu), duyệt vật phẩm từ `CHO_DUYET` sang `SAN_SANG` (`/admin/vat-pham/{id}/duyet`), đổi mật khẩu (`/toi/ho-so`). |
+| **Nhân viên đóng gói** | `DONG_GOI` | Xem bảng điều khiển (`/admin`, không có KPI doanh thu), xem đơn hàng và xác nhận đóng gói đơn `DA_THANH_TOAN` → `DA_DONG_GOI` (`/admin/don-hang`), đổi mật khẩu (`/toi/ho-so`). |
+| **Nhân viên vận chuyển** | `VAN_CHUYEN` | Xem bảng điều khiển (`/admin`, không có KPI doanh thu), xem đơn hàng và nhập đơn vị vận chuyển + mã vận đơn chuyển `DA_DONG_GOI` → `DANG_GIAO` (`/admin/don-hang`), đổi mật khẩu (`/toi/ho-so`). |
+| **Chăm sóc khách hàng** | `CSKH` | Xem bảng điều khiển (`/admin`, không có KPI doanh thu), theo dõi đơn hàng ở chế độ chỉ đọc (`/admin/don-hang`), xem danh sách khách hàng (`/admin/nguoi-dung`), xem đánh giá khách hàng (`/admin/danh-gia`), đổi mật khẩu (`/toi/ho-so`). |
+
+> **Lưu ý thanh toán mô phỏng:** Mọi giao dịch tiền cọc và thanh toán đơn hàng hiện xử lý mô phỏng (luôn ghi nhận `THANH_CONG` khi hợp lệ) thông qua Stored Procedure SQL Server (`usp_DangKy`, `usp_ThanhToanDon`, `usp_ChotPhien`, `usp_HuyPhien`). 3 phương thức được hỗ trợ: `CHUYEN_KHOAN`, `THE`, `VI_DIEN_TU`.
+
+---
+
+## 2. Công nghệ sử dụng
+
+Tất cả phiên bản dưới đây đọc trực tiếp từ `pom.xml`, `.mvn/wrapper/maven-wrapper.properties`, `src/main/resources/templates/fragments/layout.html` và output `.\mvnw.cmd dependency:list`.
+
+### Backend
+| Công nghệ / Thư viện | Phiên bản | Vai trò |
+|---|---|---|
+| Java (JDK) | `21` | Ngôn ngữ & nền tảng chạy ứng dụng |
+| Spring Boot | `4.1.4` | Framework chính (`spring-boot-starter-parent`) |
+| Spring WebMVC | `7.0.12` | Controller MVC & REST JSON API |
+| Spring Security | `7.1.4` | Xác thực Session/Form Login (BCrypt), CSRF, phân quyền URL & `SavedRequest` |
+| Spring Data JPA | `4.1.4` | Đọc dữ liệu thực thể qua Repository |
+| Hibernate ORM | `7.4.18.Final` | ORM mapping (`ddl-auto=none`) |
+| Spring JDBC / HikariCP | `7.0.2` | `JdbcTemplate` gọi Stored Procedure `usp_*`, Connection Pool |
+| Hibernate Validator | `9.1.6.Final` | Bean Validation (`@NotBlank`, `@Digits`, `@DecimalMin`, `@Email`, `@Size`...) |
+| Jackson (`tools.jackson.core`) | `3.1.9` | Tuần tự hoá JSON cho `/api/phien/{id}` |
+| Apache Tomcat (embedded) | `11.0.30` | Servlet container nhúng |
+
+### Frontend (Server-Side Rendered)
+| Công nghệ / Thư viện | Phiên bản | Vai trò |
+|---|---|---|
+| Thymeleaf (`thymeleaf-spring6`) | `3.1.7.RELEASE` | Template engine render HTML phía server |
+| Bootstrap (CDN) | `5.3.3` | Lưới bố cục, biểu mẫu, cảnh báo, modal responsive |
+| Bootstrap Icons (CDN) | `1.11.3` | Bộ biểu tượng giao diện |
+| Vanilla JavaScript | ES6+ | Đếm ngược phiên, polling `/api/phien/{id}` mỗi 3s (`phien.js`) |
+| Custom CSS | — | Giao diện thương hiệu Auctique (`static/css/app.css`) |
+
+### Database & Công cụ Build / Test
+| Công nghệ / Thư viện | Phiên bản | Vai trò |
+|---|---|---|
+| Microsoft SQL Server | `2019+` *(đã kiểm thử trên `17.0`)* | RDBMS lưu trữ 12 bảng, 1 trigger, 10 Stored Procedure |
+| Microsoft JDBC Driver (`mssql-jdbc`) | `13.4.0.jre11` | Kết nối JDBC tới SQL Server |
+| Apache Maven / Wrapper | `3.9.9` / `3.3.2` | Quản lý dependencies, build JAR (`mvnw.cmd`) |
+| JUnit Jupiter | `6.0.3` | Bộ kiểm thử tích hợp ràng buộc CSDL T0–T12 |
+
+**Dịch vụ tích hợp bên ngoài:** Dự án không có cổng thanh toán thật, dịch vụ email/SMS, Redis, Elasticsearch hay Swagger/OpenAPI.
+
+---
+
+## 3. Cấu trúc thư mục
+
+```text
+auction-system/
+├── .mvn/wrapper/maven-wrapper.properties  # Cấu hình Maven Wrapper 3.3.2 (Maven 3.9.9)
+├── image/                                 # Ảnh gốc tham khảo của các hiện vật demo
+├── private/ownership-certificates/        # Thư mục dự trữ chứng nhận sở hữu
+├── database.sql                           # Script tạo DB, 12 bảng, trigger, 10 SP & dữ liệu seed (CẢNH BÁO: có DROP DATABASE)
+├── pom.xml                                # Cấu hình Maven, dependencies & Java 21
+├── setup.ps1                              # Script tự động kiểm tra JDK 21, cấu hình SQL Server, nạp DB & chạy web
+├── mvnw / mvnw.cmd                        # Maven Wrapper cho Linux/macOS và Windows
+├── Đề bài.docx                            # Tài liệu đặc tả nghiệp vụ gốc
+├── README.md                              # Tài liệu hướng dẫn này
+└── src/
+    ├── main/
+    │   ├── java/vn/daugia/
+    │   │   ├── DauGiaApp.java             # Entry point (@SpringBootApplication, @EnableScheduling)
+    │   │   ├── config/                    # Cấu hình hệ thống & bảo mật
+    │   │   │   ├── AuthService.java       # UserDetailsService tra NhanVien rồi NguoiDung
+    │   │   │   ├── AuthUser.java          # Principal chứa id, hoTen, role, staff
+    │   │   │   ├── Fmt.java               # Định dạng tiền VND, thời gian, nhãn/badge trạng thái
+    │   │   │   ├── GlobalAdvice.java      # @ModelAttribute (me, fmt) & xử lý lỗi HTML/JSON
+    │   │   │   ├── MediaConfig.java       # Phục vụ ảnh upload tại /media/** từ app.media-dir
+    │   │   │   ├── PhienScheduler.java    # Job 5 giây gọi usp_CapNhatPhien
+    │   │   │   └── SecurityConfig.java    # Phân quyền URL, BCrypt, Form Login, SavedRequest check
+    │   │   ├── controller/                # Web MVC & REST Controllers
+    │   │   │   ├── AdminDashboardController.java  # GET /admin, /admin/nguoi-dung
+    │   │   │   ├── AdminDanhGiaController.java    # GET /admin/danh-gia
+    │   │   │   ├── AdminDanhMucController.java    # GET/POST /admin/danh-muc/**
+    │   │   │   ├── AdminDonHangController.java    # GET/POST /admin/don-hang/**
+    │   │   │   ├── AdminNhanVienController.java   # GET/POST /admin/nhan-vien/**
+    │   │   │   ├── AdminPhienController.java      # GET/POST /admin/phien/**
+    │   │   │   ├── AdminVatPhamController.java    # GET/POST /admin/vat-pham/** (gồm upload ảnh)
+    │   │   │   ├── AuthController.java            # GET /login, GET/POST /register
+    │   │   │   ├── ErrorPageController.java       # GET /error/403
+    │   │   │   ├── HomeController.java            # /, /phien, /vat-pham, đặt cọc & đặt giá
+    │   │   │   ├── PhienApiController.java        # GET /api/phien/{id} (JSON polling)
+    │   │   │   └── ToiController.java             # /toi/** (hồ sơ, đổi MK, cọc, đơn hàng, thanh toán)
+    │   │   ├── dto/                       # Form validation DTOs & API Record
+    │   │   │   ├── DanhGiaForm.java, DanhMucForm.java, GiamDinhForm.java, GiaoHangForm.java
+    │   │   │   ├── NhanVienForm.java, PasswordForm.java, PhienForm.java, ProfileForm.java
+    │   │   │   ├── RegisterForm.java, VatPhamForm.java
+    │   │   │   └── PhienApiDto.java       # Record JSON trả về từ /api/phien/{id}
+    │   │   ├── entity/                    # 12 JPA Entities ánh xạ đúng tên bảng SQL Server
+    │   │   │   └── DangKy, DanhGia, DanhMuc, DonHang, HinhAnh, KetQua, LuotDatGia, NguoiDung, NhanVien, PhienDauGia, ThanhToan, VatPham
+    │   │   ├── repo/                      # 12 Spring Data JPA Repositories
+    │   │   └── service/                   # Tầng nghiệp vụ & DAO gọi Stored Procedure
+    │   │       ├── AuthBizService.java    # Đăng ký, cập nhật hồ sơ, đổi mật khẩu, ds khách hàng
+    │   │       ├── BizException.java      # Ngoại lệ nghiệp vụ trả thông báo thân thiện
+    │   │       ├── DanhMucService.java    # Cây danh mục cha–con, chặn vòng lặp
+    │   │       ├── DonHangService.java    # Đơn hàng, tính conLai, đánh giá, lịch sử thanh toán
+    │   │       ├── MediaStorageService.java # Lưu ảnh upload vào media/vat-pham/
+    │   │       ├── NhanVienService.java   # Quản lý nhân viên, khoá hạ quyền QUAN_TRI cuối cùng
+    │   │       ├── PhienService.java      # Danh sách/tìm kiếm/chi tiết phiên, chọn cọc 1-N an toàn
+    │   │       ├── SpDao.java             # Gọi 10 Stored Procedure SQL Server qua JdbcTemplate
+    │   │       ├── SqlErrorMapper.java    # Chuyển mã lỗi SQL (50000+, 2627, 2601, 547) sang tiếng Việt
+    │   │       └── VatPhamService.java    # Quản lý vật phẩm, lọc công khai ẩn CHO_DUYET & tên NV duyệt
+    │   └── resources/
+    │       ├── application.properties     # Cấu hình server, datasource, JPA, multipart, media-dir
+    │       ├── static/                    # Tài nguyên tĩnh Frontend
+    │       │   ├── css/app.css            # Stylesheet Auctique
+    │       │   ├── js/phien.js            # Đếm ngược & polling JSON 3s cho trang chi tiết phiên
+    │       │   └── img/                   # Ảnh mẫu vật phẩm, logo.svg, default.svg
+    │       └── templates/                 # Giao diện Thymeleaf (SSR)
+    │           ├── fragments/layout.html  # Head, header, nav, admin subnav, alerts, footer
+    │           ├── index.html, login.html, register.html, error.html
+    │           ├── phien-list.html, phien-detail.html
+    │           ├── vat-pham-list.html, vat-pham-detail.html
+    │           ├── error/403.html
+    │           ├── toi/                   # dang-ky.html, don-hang.html, ho-so.html, thanh-toan.html
+    │           └── admin/                 # dashboard, danh-gia, danh-muc, don-hang, nguoi-dung, nhan-vien, phien, vat-pham
+    └── test/java/vn/daugia/
+        └── ConstraintsIntegrationTest.java # Kiểm thử T0–T12 trên SQL Server thật (có guard DB)
+```
+
+---
+
+## 4. Yêu cầu môi trường
+
+| Phần mềm / Công cụ | Phiên bản yêu cầu | Ghi chú |
+|---|---|---|
+| **JDK** | `21` (ví dụ Eclipse Temurin 21) | Bắt buộc (`pom.xml` đặt `<java.version>21</java.version>`) |
+| **Microsoft SQL Server** | `2019+` *(hoặc Docker `2022-latest`)* | Bật **Mixed Mode** (SQL Server & Windows Auth) và **TCP/IP cổng `1433`** |
+| **SQL Server Command Line (`sqlcmd`)** | ODBC Tools `17+` | Dùng để nạp `database.sql` và chạy kiểm thử |
+| **Git** | Khuyến nghị bản mới nhất | Quản lý mã nguồn |
+| **VS Code** *(khuyến nghị)* | Bản mới nhất | Cài thêm *Extension Pack for Java* nếu cần debug |
+
+### Lệnh kiểm tra nhanh trên Windows PowerShell (VS Code Terminal)
+
+```powershell
+java -version
+echo $env:JAVA_HOME
+Get-Command sqlcmd -ErrorAction SilentlyContinue | Select-Object Source
+Test-NetConnection -ComputerName 127.0.0.1 -Port 1433 -WarningAction SilentlyContinue | Select-Object TcpTestSucceeded
+git --version
+```
+
+---
+
+## 5. Hướng dẫn cài đặt & chạy dự án (Windows PowerShell)
+
+### Cách A — Cài đặt nhanh bằng script `setup.ps1` (tuỳ chọn)
+
+> **Cảnh báo:** `setup.ps1` chạy `database.sql`, vốn chứa lệnh **`DROP DATABASE`** để tạo mới CSDL demo. **Không chạy** nếu bạn muốn giữ lại dữ liệu hiện có trong DB.
+
+Mở **PowerShell với quyền Administrator**, `cd` vào `auction-system`, rồi chạy:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\setup.ps1
 ```
 
-Script `setup.ps1` sẽ tự động làm hết các bước:
-1. Kiểm tra **JDK 21** (chưa có sẽ tự cài *Eclipse Temurin JDK 21* qua `winget` và đặt `JAVA_HOME`).
-2. Kiểm tra **SQL Server** (tự dò `MSSQLSERVER` hoặc `SQLEXPRESS`, bật **Mixed Mode** + **TCP/IP cổng `1433`**, xóa *TCP Dynamic Ports* và restart dịch vụ).
-3. Chạy `database.sql` (UTF-8) để tạo/reset CSDL `DauGiaDoCo` và kiểm tra tài khoản `daugia / DauGia@123`.
-4. Chạy web qua `mvnw.cmd spring-boot:run`. Sau khi thấy dòng `Started DauGiaApp`, mở **http://localhost:8080** (dừng bằng `Ctrl+C`).
+Nếu chỉ muốn chuẩn bị môi trường & nạp DB mà chưa chạy web:
 
-### Các lệnh nhanh cho những lần sau
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1 -NoRun
+```
 
-| Mục đích | Lệnh |
-|---|---|
-| Chỉ cài đặt/kiểm tra môi trường & nạp DB (chưa chạy web) | `powershell -ExecutionPolicy Bypass -File .\setup.ps1 -NoRun` |
-| Reset lại dữ liệu demo sạch về ban đầu (tắt web trước) | `powershell -ExecutionPolicy Bypass -File .\setup.ps1 -ResetDb` |
-| Chạy web (lần sau không cần quyền Admin) | `.\mvnw.cmd spring-boot:run` |
-| Chạy bộ kiểm thử JUnit T1–T12 trên SQL Server thật | `.\mvnw.cmd test` |
+### Cách B — Cài đặt & chạy từng bước thủ công (khuyến nghị)
 
-> **macOS / Linux / Docker:** Khởi động SQL Server bằng Docker với múi giờ Việt Nam để giờ phiên không lệch:
-> ```bash
-> docker run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=YourStrong@Password" -e "TZ=Asia/Ho_Chi_Minh" -p 1433:1433 -d mcr.microsoft.com/mssql/server:2022-latest
-> ```
-> Nạp `database.sql` bằng Azure Data Studio / SSMS / `sqlcmd`, rồi chạy `./mvnw spring-boot:run`.
+#### Bước 1: Mở dự án trong Terminal VS Code
 
----
+```powershell
+cd "<DIEN_DUONG_DAN_THU_MUC_DU_AN>\auction-system"
+Get-ChildItem pom.xml, database.sql, mvnw.cmd
+```
 
-## 2. Cấu hình kết nối (`application.properties`)
+*(Thay `<DIEN_DUONG_DAN_THU_MUC_DU_AN>` bằng thư mục chứa repo trên máy bạn, ví dụ `D:\projects\Online-Auction-System-SpringBoot-Starter`.)*
+
+#### Bước 2: Tải dependencies Maven & kiểm tra biên dịch
+
+```powershell
+.\mvnw.cmd -q test-compile
+```
+
+*(Lần đầu Maven Wrapper sẽ tự tải Apache Maven `3.9.9` và các thư viện Spring Boot vào thư mục `~/.m2/repository`.)*
+
+#### Bước 3: Kiểm tra & cấu hình `src/main/resources/application.properties`
+
+Mở file `src/main/resources/application.properties` và cập nhật các giá trị kết nối theo môi trường máy bạn:
 
 ```properties
 server.port=8080
-spring.datasource.url=jdbc:sqlserver://localhost:1433;databaseName=DauGiaDoCo;encrypt=true;trustServerCertificate=true
-spring.datasource.username=daugia
-spring.datasource.password=DauGia@123
+spring.datasource.url=<DIEN_DB_URL>
+spring.datasource.username=<DIEN_DB_USER>
+spring.datasource.password=<DIEN_DB_PASSWORD>
 spring.jpa.hibernate.ddl-auto=none
+spring.jpa.open-in-view=false
+spring.jpa.hibernate.naming.physical-strategy=org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+server.servlet.encoding.charset=UTF-8
+server.servlet.encoding.enabled=true
+server.servlet.encoding.force=true
+spring.thymeleaf.encoding=UTF-8
+spring.servlet.multipart.max-file-size=5MB
+spring.servlet.multipart.max-request-size=25MB
+app.media-dir=media
 ```
 
----
+*Giải thích các placeholder:*
+- `<DIEN_DB_URL>`: Chuỗi JDBC kết nối SQL Server, ví dụ `jdbc:sqlserver://localhost:1433;databaseName=<DIEN_TEN_DB>;encrypt=true;trustServerCertificate=true`.
+- `<DIEN_DB_USER>`: Tên đăng nhập SQL Server tương ứng (xem tài khoản khởi tạo trong `database.sql`).
+- `<DIEN_DB_PASSWORD>`: Mật khẩu của tài khoản SQL Server tương ứng (không đưa mật khẩu thật lên kho mã nguồn công khai).
 
-## 3. Tài khoản và dữ liệu demo (mật khẩu tất cả: `123456`)
+#### Bước 4: Khởi tạo & seed cơ sở dữ liệu (lần đầu)
 
-| Tài khoản | Vai trò | Màn hình chính sau đăng nhập |
-|---|---|---|
-| `admin` | Quản trị viên (`QUAN_TRI`) | `/admin/phien`, `/admin/danh-muc`, `/admin/vat-pham`, `/admin/nhan-vien` |
-| `duyet` | Người duyệt vật phẩm (`DUYET`) | `/admin/vat-pham` |
-| `giamdinh` | Người giám định (`GIAM_DINH`) | `/admin/vat-pham` |
-| `donggoi` | Nhân viên đóng gói (`DONG_GOI`) | `/admin/don-hang` |
-| `vanchuyen` | Nhân viên vận chuyển (`VAN_CHUYEN`) | `/admin/don-hang` |
-| `cskh` | Chăm sóc khách hàng (`CSKH`) | `/admin/don-hang` (chỉ xem), `/admin/danh-gia` |
-| `an`, `minh`, `hoa` | Người dùng (`USER`) | `/`, `/toi/dang-ky`, `/toi/don-hang` |
+> **Cảnh báo mất dữ liệu:** File `database.sql` có lệnh `DROP DATABASE` ở đầu file. **Chỉ chạy** khi tạo DB lần đầu hoặc khi muốn xoá toàn bộ dữ liệu cũ để nạp lại dữ liệu demo.
 
-### Dữ liệu vật phẩm có sẵn sau khi nạp `database.sql`
-
-| Vật phẩm | Tình huống có sẵn |
-|---|---|
-| Bình gốm hoa lam | Chờ duyệt (dùng cho luồng chính 5.1) |
-| Tranh sơn mài phố cổ | Đang đấu giá 30 ngày, giá hiện tại `22.000.000 ₫` (`minh`, `hoa` đã cọc & đặt giá) |
-| Tủ gỗ gụ | `an` đã mua, đơn `#1` đã hoàn tất, **chưa đánh giá** |
-| Đĩa sứ men ngọc | `minh` đã thắng, đơn `#2` đã thanh toán, **chờ đóng gói** |
-| Lư hương đồng | Phiên cũ không ai đặt giá, đang `Sẵn sàng đấu giá` |
-| Tượng gỗ Di Lặc | Phiên cũ bị huỷ (đã hoàn cọc), đang `Sẵn sàng đấu giá` |
-
----
-
-## 4. Màn hình & phân quyền URL
-
-| URL | Quyền truy cập | Chức năng |
-|---|---|---|
-| `/`, `/phien/{id}` | Tất cả | Danh sách phiên, lọc danh mục (gồm cả danh mục con); chi tiết, ảnh, giá hiện tại, đếm ngược, lịch sử giá ẩn danh, tự cập nhật mỗi 3 giây qua `/api/phien/{id}` |
-| `/register`, `/login` | Khách | Đăng ký đủ thông tin (chặn trùng tên đăng nhập cả `NhanVien` & `NguoiDung`), đăng nhập chung |
-| `/toi/dang-ky` | `USER` | Xem các phiên đã đăng ký và trạng thái tiền cọc |
-| `/toi/don-hang` | `USER` | Chỉ đơn của mình: thanh toán phần còn lại, xác nhận đã nhận hàng, đánh giá 1 lần (1–5 sao) |
-| `/admin/danh-muc` | `QUAN_TRI` | Thêm/sửa danh mục cây cha–con, tự chặn vòng lặp |
-| `/admin/vat-pham` | `QUAN_TRI`, `GIAM_DINH`, `DUYET` | `QUAN_TRI`: thêm/sửa + đường dẫn ảnh (khoá khi đang đấu giá/đã bán). `GIAM_DINH`: sửa niên đại, tình trạng khi chờ duyệt. `DUYET`: duyệt |
-| `/admin/phien` | `QUAN_TRI` | Tạo phiên (chỉ chọn vật phẩm `Sẵn sàng đấu giá`), huỷ phiên |
-| `/admin/don-hang` | `DONG_GOI`, `VAN_CHUYEN`, `CSKH` | `DONG_GOI`: đóng gói. `VAN_CHUYEN`: giao hàng (đơn vị + mã vận đơn). `CSKH`: chỉ xem |
-| `/admin/danh-gia` | `CSKH` | Xem danh sách đánh giá khách hàng |
-| `/admin/nhan-vien` | `QUAN_TRI` | Thêm/sửa nhân viên (1 chức vụ) |
-
----
-
-## 5. Hướng dẫn chạy nghiệp vụ demo
-
-> **Mẹo dùng nhiều vai cùng lúc:** Mở 3 hồ sơ trình duyệt hoặc cửa sổ ẩn danh: **A** cho `lan`, **B** cho `minh`, **C** cho nhân viên (đăng xuất rồi đăng nhập lại khi đổi vai).
-
-### 5.1. Luồng chính (từ duyệt vật phẩm → đấu giá → thanh toán → giao nhận → đánh giá)
-
-| # | Ai | Thao tác | Kết quả mong đợi |
-|---|---|---|---|
-| 1 | `duyet` | Vào `/admin/vat-pham` → bấm **Duyệt** ở *Bình gốm hoa lam* | Chuyển sang `Sẵn sàng đấu giá` |
-| 2 | `admin` | Vào `/admin/phien` → tạo phiên cho *Bình gốm hoa lam*, giá `10000000`, bắt đầu sau 3 phút, kết thúc sau 10 phút *(khi demo nhanh có thể chỉnh +2 phút / +5 phút)* | Phiên `Chưa diễn ra`; vật phẩm chuyển `Đang đấu giá` |
-| 3 | A | Vào `/register` → tạo tài khoản `lan` (mật khẩu `123456`, email `lan@demo.vn`, đủ họ tên/SĐT/địa chỉ) → đăng nhập | Đăng ký & đăng nhập thành công |
-| 4 | `lan` | Trang chủ `/` → lọc danh mục **Gốm sứ** → mở *Bình gốm hoa lam* | Hiển thị bình gốm (dù thuộc danh mục con *Bình gốm*) |
-| 5 | `lan` | Chọn phương thức thanh toán → bấm **Đăng ký & Nộp cọc** | Cọc `1.000.000 ₫` (`Đã thanh toán`); khi phiên `Chưa diễn ra` ô đặt giá bị khoá |
-| 6 | `minh` | Đăng nhập ở B → mở cùng phiên → **Đăng ký & Nộp cọc** | Cọc `1.000.000 ₫` (`Đã thanh toán`) |
-| 7 | `lan` | Đợi đến giờ bắt đầu (trang tự cập nhật mỗi 3 giây sang `Đang diễn ra`), đặt `11000000` | Giá hiện tại `11.000.000 ₫`, lịch sử hiện `Người tham gia #... (Bạn)` |
-| 8 | `minh` | Đặt `12000000` | Máy A tự cập nhật giá `12.000.000 ₫` trong ~3 giây |
-| 9 | `lan` | Thử đặt `11500000` | **Bị từ chối** (`Giá đặt phải cao hơn giá hiện tại`) |
-| 10 | `lan` | Đặt `13000000` | Thành công, giá hiện tại `13.000.000 ₫` |
-| 11 | (hết giờ) | Đợi hết giờ (scheduler 5 giây tự chạy `usp_CapNhatPhien`) | Phiên `Đã kết thúc`; `lan` thắng `13.000.000 ₫`; vào `/toi/dang-ky` của `minh` thấy `Đã hoàn cọc` |
-| 12 | `lan` | Vào `/toi/don-hang` → bấm **Thanh toán** | Tổng `13.000.000 ₫`, trừ cọc `1.000.000 ₫`, trả **`12.000.000 ₫`** → `Đã thanh toán` |
-| 13 | `donggoi` | Vào `/admin/don-hang` → bấm **Xác nhận đóng gói** | `Đã đóng gói` |
-| 14 | `vanchuyen` | Vào `/admin/don-hang` → nhập `GHN`, `GHN123456` → **Giao hàng** | `Đang giao` |
-| 15 | `lan` | Vào `/toi/don-hang` → bấm **Xác nhận đã nhận hàng** | `Hoàn tất` |
-| 16 | `lan` | Chọn `5 sao`, nhập nhận xét → **Gửi đánh giá** | Hiện `Đã đánh giá: 5 / 5 sao`, form biến mất (không đánh giá lần 2 được) |
-
-### 5.2. Huỷ phiên
-`admin` tạo phiên cho *Lư hương đồng* (thời gian tương lai) → `lan` và `minh` đăng ký cọc → `admin` bấm **Huỷ phiên** ở `/admin/phien`.
-- Kết quả: phiên `Đã huỷ`, cọc của `lan` & `minh` đều `Đã hoàn cọc` trên `/toi/dang-ky`, không sinh đơn hàng, vật phẩm quay lại `Sẵn sàng đấu giá`.
-
-### 5.3. Phiên không ai đặt giá
-`admin` tạo phiên cho *Tượng gỗ Di Lặc* (bắt đầu ngay, kết thúc sau 1–2 phút), **không ai đặt giá**.
-- Kết quả: sau giờ kết thúc (~5 giây), phiên `Đã kết thúc`, kết quả `Không có người đặt giá`, không sinh đơn hàng, vật phẩm quay lại `Sẵn sàng đấu giá`.
-
-### 5.4. Quản lý & CSKH
-- `admin`: vào `/admin/danh-muc` thêm `Tranh lụa` (cha: `Tranh cổ`); thử sửa `Gốm sứ` chọn cha là `Bình gốm` sẽ bị chặn vòng lặp.
-- `admin`: vào `/admin/vat-pham` thêm vật phẩm kèm 2 đường dẫn ảnh (mỗi dòng 1 đường dẫn, ví dụ `/img/vp2.svg` và `/img/vp1.svg`).
-- `giamdinh`: cập nhật **Niên đại**, **Tình trạng** khi vật phẩm đang `Chờ duyệt`. Sau đó `duyet` bấm **Duyệt**.
-- `admin`: vào `/admin/nhan-vien` thêm nhân viên mới (mỗi nhân viên 1 chức vụ).
-- `donggoi` → `vanchuyen` → `minh`: hoàn tất đơn `#2` (*Đĩa sứ men ngọc*) có sẵn.
-- `an`: vào `/toi/don-hang` đánh giá đơn `#1` (*Tủ gỗ gụ*) có sẵn.
-- `cskh`: xem `/admin/don-hang` (chỉ xem, không có nút đóng gói/giao) và `/admin/danh-gia`.
-
----
-
-## 6. Hướng dẫn chi tiết Đặt cọc & Thanh toán (mô phỏng)
-
-Toàn bộ luồng tiền tệ đều là **thanh toán mô phỏng** (luôn ghi nhận `THANH_CONG` khi hợp lệ) và xử lý hoàn toàn qua **Stored Procedure trong SQL Server** (Java không tự `UPDATE` trạng thái tiền hay đơn hàng):
-
-### 6.1. Hai loại giao dịch trong bảng `ThanhToan`
-- **Thanh toán tiền cọc** (`MaDK` khác NULL, `MaDH` = NULL): thực hiện khi đăng ký tham gia phiên trên trang `/phien/{id}`.
-- **Thanh toán đơn hàng** (`MaDH` khác NULL, `MaDK` = NULL): thực hiện khi người thắng thanh toán phần còn lại trên trang `/toi/don-hang`.
-
-### 6.2. Công thức & 3 phương thức hỗ trợ
-- **Tiền cọc bắt buộc:** 10% giá khởi điểm, làm tròn lên (`CEILING(GiaKD * 0.1)`). Ví dụ giá khởi điểm `10.000.000 ₫` → cọc `1.000.000 ₫`.
-- **Tiền còn lại người thắng phải trả:** `TongTien - TienCoc`. Ví dụ thắng `13.000.000 ₫`, đã cọc `1.000.000 ₫` → trả tiếp `12.000.000 ₫`.
-- **Phương thức thanh toán (3 lựa chọn trên form):**
-  - `CHUYEN_KHOAN` — Chuyển khoản
-  - `THE` — Thẻ ngân hàng
-  - `VI_DIEN_TU` — Ví điện tử
-
-### 6.3. Vòng đời tiền cọc & đơn hàng
-
-| Tình huống | Thủ tục gọi | Kết quả trong CSDL |
-|---|---|---|
-| Người dùng đăng ký phiên & nộp cọc | `usp_DangKy(@nd, @phien, @pt)` | Tạo `DangKy` (`TienCoc = CEILING(GiaKD * 0.1)`) + `ThanhToan` (`THANH_CONG`, `MaDK`) |
-| Phiên kết thúc, **có người thắng** | `usp_ChotPhien(@phien)` | Tạo `KetQua` + `DonHang` (`CHO_THANH_TOAN`); người thua được chuyển `ThanhToan.TrangThai = 'DA_HOAN'`; người thắng giữ cọc `THANH_CONG` để trừ vào đơn |
-| Phiên kết thúc, **không ai đặt giá** | `usp_ChotPhien(@phien)` | Tạo `KetQua` (`MaNguoiThang = NULL`); **hoàn cọc** (`DA_HOAN`) cho tất cả người đã đăng ký; vật phẩm về `SAN_SANG` |
-| Quản trị **huỷ phiên** | `usp_HuyPhien(@phien)` | Phiên → `DA_HUY`; **hoàn cọc** (`DA_HOAN`) cho tất cả người đã đăng ký; không tạo `KetQua`/`DonHang`; vật phẩm về `SAN_SANG` |
-| Người thắng **thanh toán đơn** | `usp_ThanhToanDon(@nd, @dh, @pt)` | Tạo `ThanhToan` (`SoTien = TongTien - TienCoc`, `THANH_CONG`, `MaDH`); đơn → `DA_THANH_TOAN` |
-
-> Xem trạng thái cọc tại `/toi/dang-ky`; xem số tiền Tổng / Đã cọc / Còn phải trả và thực hiện thanh toán tại `/toi/don-hang`.
-
----
-
-## 7. Kiểm thử ràng buộc (JUnit & SSMS)
-
-### 7.1. Chạy tự động bằng JUnit trên SQL Server thật
 ```powershell
-.\mvnw.cmd test
-```
-Lớp `ConstraintsIntegrationTest` tự động reset `database.sql`, kiểm tra mật khẩu BCrypt của tài khoản demo và chạy toàn bộ **T1–T12** (kể cả T12 đồng thời 2 kết nối/transaction khóa bản ghi).
-
-### 7.2. Chạy tay trực tiếp trên SSMS
-Chạy lại `database.sql`, `USE DauGiaDoCo;`, rồi **chạy từng lệnh theo đúng thứ tự**:
-
-| Mã | Lệnh | Mong đợi |
-|---|---|---|
-| T1 | `EXEC usp_DatGia 2,1,22000000;` | Lỗi: giá phải cao hơn |
-| T2 | `EXEC usp_DatGia 1,2,99000000;` | Lỗi: phiên không đang diễn ra |
-| T3 | `EXEC usp_DangKy 2,1,'THE';` | Lỗi: đã đăng ký |
-| T4 | `EXEC usp_DangKy 1,1,'THE';` | Thành công |
-
-T5–T7: chạy khối sau với `@vp` lần lượt là `1` (chưa duyệt), `3` (đã bán), `2` (đang đấu giá). Cả ba phải báo lỗi.
-
-```sql
-DECLARE @vp INT = 1;
-DECLARE @a DATETIME2(0) = SYSDATETIME(), @b DATETIME2(0) = DATEADD(HOUR,1,SYSDATETIME());
-EXEC usp_TaoPhien @vp, 1000000, @a, @b;
+sqlcmd -S "localhost,1433" -E -b -f 65001 -i .\database.sql
 ```
 
-**T9** – không ai đặt giá:
-```sql
-SELECT * FROM KetQua WHERE MaPhien = 4;   -- người thắng NULL
-SELECT * FROM DonHang WHERE MaKQ = 3;     -- rỗng
+*(Tham số `-f 65001` bắt buộc để nạp đúng bảng mã tiếng Việt UTF-8.)*
+
+Nếu dùng **Docker** cho SQL Server (macOS/Linux hoặc Windows không cài SQL Server bản máy):
+
+```powershell
+docker run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=<DIEN_MAT_KHAU_SA_MANH>" -e "TZ=Asia/Ho_Chi_Minh" -p 1433:1433 -d mcr.microsoft.com/mssql/server:2022-latest
 ```
 
-**T10** – cả hai lệnh phải lỗi khoá ngoại:
-```sql
-UPDATE DonHang SET MaNguoiMua = 3 WHERE MaDH = 1;
-INSERT INTO DanhGia (MaDH, MaNguoiDG, SoSao) VALUES (1, 2, 5);
+*(Đặt `TZ=Asia/Ho_Chi_Minh` để giờ mở/đóng phiên không lệch múi giờ Việt Nam.)*
+
+#### Bước 5: Chia 2 tab Terminal trong VS Code để chạy & kiểm thử
+
+Vì hệ thống dùng kiến trúc **Monolithic Spring Boot + Thymeleaf** (cả Backend và Frontend chạy chung cổng `8080`), bạn chia 2 tab Terminal như sau:
+
+**Tab 1 — Chạy Backend & Web Frontend (cổng `8080`):**
+
+```powershell
+cd "<DIEN_DUONG_DAN_THU_MUC_DU_AN>\auction-system"
+.\mvnw.cmd spring-boot:run
 ```
 
-**T11** – đánh giá:
-```sql
-INSERT INTO DanhGia (MaDH, MaNguoiDG, SoSao) VALUES (2, 2, 5);  -- lỗi: chưa hoàn tất
-INSERT INTO DanhGia (MaDH, MaNguoiDG, SoSao) VALUES (1, 1, 5);  -- thành công
-INSERT INTO DanhGia (MaDH, MaNguoiDG, SoSao) VALUES (1, 1, 4);  -- lỗi: trùng
+*(Nếu muốn chạy trỏ tới một DB khác tạm thời không sửa file `application.properties`, đặt biến môi trường trước khi chạy trong cùng phiên PowerShell:)*
+
+```powershell
+$env:SPRING_DATASOURCE_URL = "<DIEN_DB_URL>"
+.\mvnw.cmd spring-boot:run
 ```
 
-**T12** – hai người đặt cùng giá một lúc (mở 2 cửa sổ query):
-```sql
--- Cửa sổ 1
-BEGIN TRAN; EXEC usp_DatGia 2,1,23000000;
--- Cửa sổ 2 (sẽ đứng chờ)
-EXEC usp_DatGia 3,1,23000000;
--- Quay lại cửa sổ 1
-COMMIT;   -- cửa sổ 2 báo lỗi giá không cao hơn
+Đợi đến khi Terminal hiện dòng `Started DauGiaApp`. Nhấn `Ctrl + C` khi muốn dừng server.
+
+**Tab 2 — Kiểm tra REST API, build & chạy test:**
+
+```powershell
+cd "<DIEN_DUONG_DAN_THU_MUC_DU_AN>\auction-system"
+Invoke-RestMethod -Uri "http://localhost:8080/api/phien/1" | ConvertTo-Json -Depth 3
 ```
 
-**T8 (chạy sau cùng)** – huỷ phiên:
-```sql
-EXEC usp_HuyPhien 1;
-SELECT TrangThai FROM VatPham WHERE MaVP = 2;                 -- SAN_SANG
-SELECT * FROM KetQua WHERE MaPhien = 1;                       -- rỗng
-SELECT t.TrangThai FROM ThanhToan t JOIN DangKy d ON d.MaDK = t.MaDK
- WHERE d.MaPhien = 1;                                         -- đều DA_HOAN
-```
+*(Nếu PowerShell 5.1 hiển thị lỗi font tiếng Việt từ phản hồi JSON, có thể mở `http://localhost:8080/api/phien/1` trực tiếp trên trình duyệt.)*
 
----
+### Các URL truy cập sau khi khởi động
 
-## 8. Lỗi thường gặp
-
-| Lỗi | Cách xử lý |
+| Thành phần | URL |
 |---|---|
-| `SQL Server can bat Mixed Mode va TCP/IP cong 1433` | Mở PowerShell bằng **Run as Administrator** và chạy lại `powershell -ExecutionPolicy Bypass -File .\setup.ps1` |
-| `Login failed for user 'daugia'` | Chưa bật Mixed Mode hoặc chưa khởi động lại dịch vụ SQL Server |
-| `Connection refused ... 1433` | Chưa bật TCP/IP hoặc cổng không phải `1433` |
-| Tiếng Việt bị lỗi font | Luôn nạp `database.sql` bằng UTF-8 (`-f 65001` trong `sqlcmd` — `setup.ps1` đã đặt sẵn) |
-| `Port 8080 was already in use` | Tắt tiến trình đang giữ cổng 8080 hoặc đổi `server.port` trong `application.properties` |
-| Không xoá được CSDL khi reset | Tắt web (`Ctrl+C`) và đóng các cửa sổ query khác trong SSMS |
-| `JAVA_HOME` không đúng | Chạy lại `.\setup.ps1` để tự dò/cài JDK 21 |
+| **Web Frontend (Trang chủ)** | http://localhost:8080 |
+| **Danh sách phiên đấu giá** | http://localhost:8080/phien |
+| **Bộ sưu tập hiện vật** | http://localhost:8080/vat-pham |
+| **Đăng nhập / Đăng ký** | http://localhost:8080/login · http://localhost:8080/register |
+| **Bảng điều khiển nhân viên** | http://localhost:8080/admin |
+| **REST JSON API (Polling phiên)** | http://localhost:8080/api/phien/1 |
+| **Swagger / OpenAPI** | *Dự án không có* |
 
 ---
 
-## 9. Giả định bổ sung ngoài đề
-- Cọc 10% giá khởi điểm; hoàn cọc cho người không thắng; cọc người thắng trừ vào đơn.
-- Phải nộp cọc mới được đặt giá; được đăng ký đến trước khi phiên kết thúc.
-- Thanh toán mô phỏng, luôn thành công.
-- Thêm thuộc tính mật khẩu (BCrypt) cho Người dùng, Nhân viên.
-- Vật phẩm trở lại `SAN_SANG` khi phiên bị huỷ hoặc không ai đặt giá.
-- Trạng thái đơn hàng gồm 5 bước; người mua xác nhận đã nhận hàng.
-- Quản trị viên tạo/huỷ phiên.
-- **Chưa xử lý:** người thắng không thanh toán (đề không quy định); đơn giữ `CHO_THANH_TOAN`.
-=======
-# Project-Auction
-pj4
->>>>>>> 3182d4dea34c0eba09bdde95f54cecf848e36ef3
+## 6. Biến môi trường & cấu hình
+
+Spring Boot cho phép ghi đè mọi khoá trong `src/main/resources/application.properties` bằng biến môi trường (viết HOA, đổi dấu `.` thành `_`, dấu `-` thành `_`).
+
+| Tên khoá (`application.properties`) / Biến môi trường | Giá trị mẫu | Bắt buộc | Ý nghĩa |
+|---|---|---|---|
+| `server.port` / `SERVER_PORT` | `8080` | Có (có mặc định) | Cổng HTTP của ứng dụng web & API |
+| `spring.datasource.url` / `SPRING_DATASOURCE_URL` | `<DIEN_DB_URL>` | Có | Chuỗi kết nối JDBC SQL Server |
+| `spring.datasource.username` / `SPRING_DATASOURCE_USERNAME` | `<DIEN_DB_USER>` | Có | Tài khoản đăng nhập SQL Server |
+| `spring.datasource.password` / `SPRING_DATASOURCE_PASSWORD` | `<DIEN_DB_PASSWORD>` | Có | Mật khẩu tài khoản SQL Server |
+| `spring.jpa.hibernate.ddl-auto` | `none` | Có | Không cho Hibernate tự sửa schema (dùng `database.sql`) |
+| `spring.jpa.open-in-view` | `false` | Không | Tắt Open Session in View để tránh rò kết nối |
+| `spring.jpa.hibernate.naming.physical-strategy` | `org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl` | Có | Giữ nguyên tên bảng/cột PascalCase của SQL Server |
+| `server.servlet.encoding.charset` | `UTF-8` | Không | Bảng mã HTTP mặc định |
+| `server.servlet.encoding.enabled` | `true` | Không | Bật ép bảng mã request/response |
+| `server.servlet.encoding.force` | `true` | Không | Ép UTF-8 cho cả request & response |
+| `spring.thymeleaf.encoding` | `UTF-8` | Không | Bảng mã đọc template Thymeleaf |
+| `spring.servlet.multipart.max-file-size` | `5MB` | Không | Dung lượng tối đa mỗi ảnh upload |
+| `spring.servlet.multipart.max-request-size` | `25MB` | Không | Tổng dung lượng tối đa 1 request upload nhiều ảnh |
+| `app.media-dir` / `APP_MEDIA_DIR` | `media` | Không | Thư mục lưu tệp ảnh tải lên (phục vụ tại `/media/**`) |
+
+*Ghi chú:* Dự án **không có** file `.env` hay `.env.example`; toàn bộ cấu hình mặc định nằm trong `src/main/resources/application.properties`.
+
+---
+
+## 7. Tài khoản mẫu & dữ liệu seed
+
+Khi nạp `database.sql`, hệ thống tạo sẵn **9 tài khoản demo** (mật khẩu BCrypt giống nhau cho mọi tài khoản seed — **xem giá trị gốc ở chú thích mục `DỮ LIỆU DEMO` trong file `database.sql`**; tuyệt đối không dùng mật khẩu demo cho môi trường thật).
+
+| Vai trò | Tên đăng nhập (`TaiKhoan` / `TenDN`) | Email | Mật khẩu | Màn hình chính sau đăng nhập |
+|---|---|---|---|---|
+| Quản trị viên (`QUAN_TRI`) | `admin` | *(không có)* | `<XEM_TRONG_database.sql>` | `/admin` |
+| Người duyệt vật phẩm (`DUYET`) | `duyet` | *(không có)* | `<XEM_TRONG_database.sql>` | `/admin` → `/admin/vat-pham` |
+| Người giám định (`GIAM_DINH`) | `giamdinh` | *(không có)* | `<XEM_TRONG_database.sql>` | `/admin` → `/admin/vat-pham` |
+| Nhân viên đóng gói (`DONG_GOI`) | `donggoi` | *(không có)* | `<XEM_TRONG_database.sql>` | `/admin` → `/admin/don-hang` |
+| Nhân viên vận chuyển (`VAN_CHUYEN`) | `vanchuyen` | *(không có)* | `<XEM_TRONG_database.sql>` | `/admin` → `/admin/don-hang` |
+| Chăm sóc khách hàng (`CSKH`) | `cskh` | *(không có)* | `<XEM_TRONG_database.sql>` | `/admin` → `/admin/don-hang`, `/admin/danh-gia` |
+| Người dùng (`USER`) | `an` | `an@demo.vn` | `<XEM_TRONG_database.sql>` | `/` (có đơn `#1` `HOAN_TAT`, chưa đánh giá) |
+| Người dùng (`USER`) | `minh` | `minh@demo.vn` | `<XEM_TRONG_database.sql>` | `/` (đã cọc phiên `#1`; có đơn `#2` `DA_THANH_TOAN`) |
+| Người dùng (`USER`) | `hoa` | `hoa@demo.vn` | `<XEM_TRONG_database.sql>` | `/` (đã cọc & đang giữ giá cao nhất phiên `#1`) |
+
+### Vật phẩm có sẵn sau khi nạp `database.sql`
+
+| `#` | Tên vật phẩm | Trạng thái | Ghi chú kiểm thử |
+|---|---|---|---|
+| 1 | Bình gốm hoa lam | `CHO_DUYET` | Ẩn với khách vãng lai; dùng cho luồng giám định → duyệt → mở phiên |
+| 2 | Tranh sơn mài phố cổ | `DANG_DAU_GIA` | Phiên `#1` đang mở 30 ngày, giá hiện tại `22.000.000 ₫` |
+| 3 | Tủ gỗ gụ | `DA_BAN` | Đơn `#1` (`an`) đã `HOAN_TAT`, chưa đánh giá |
+| 4 | Đĩa sứ men ngọc | `DA_BAN` | Đơn `#2` (`minh`) đã `DA_THANH_TOAN`, chờ đóng gói |
+| 5 | Lư hương đồng | `SAN_SANG` | Phiên cũ không ai đặt giá, có thể mở phiên mới |
+| 6 | Tượng gỗ Di Lặc | `SAN_SANG` | Phiên cũ đã huỷ (đã hoàn cọc), có thể mở phiên mới |
+
+---
+
+## 8. Danh sách API & Endpoints
+
+### 8.1. Trang công khai & REST JSON API
+| Method | Endpoint | Mô tả | Đăng nhập / Role |
+|---|---|---|---|
+| `GET` | `/` | Trang chủ (lọc `?dm={id}` gồm danh mục con; ẩn vật phẩm `CHO_DUYET`) | Công khai |
+| `GET` | `/phien` | Danh sách phiên đấu giá (`?dm=`, `?q=`, `?tt=`, `?sort=`) | Công khai |
+| `GET` | `/phien/{id}` | Chi tiết phiên, ảnh, đếm ngược, lịch sử giá ẩn danh | Công khai |
+| `GET` | `/vat-pham` | Bộ sưu tập vật phẩm đã duyệt (`?dm=`, `?q=`, `?tt=`, ẩn `CHO_DUYET`) | Công khai |
+| `GET` | `/vat-pham/{id}` | Chi tiết hiện vật đã duyệt (chặn `CHO_DUYET`, ẩn tên NV duyệt) | Công khai |
+| `GET` | `/api/phien/{id}` | **REST JSON** trạng thái phiên, giá hiện tại, `daDangKy`, `daCoc`, lịch sử giá; trả JSON lỗi chuẩn HTTP `400`/`404`/`500` | Công khai *(cờ `daDangKy`, `daCoc` tuỳ session)* |
+| `GET` | `/media/**` | Phục vụ tệp ảnh đã tải lên từ thư mục `app.media-dir` | Công khai |
+
+### 8.2. Xác thực & Tài khoản
+| Method | Endpoint | Mô tả | Đăng nhập / Role |
+|---|---|---|---|
+| `GET` / `POST` | `/login` | Đăng nhập chung cho `NhanVien` & `NguoiDung` (Spring Security Form Login) | Công khai |
+| `GET` / `POST` | `/register` | Đăng ký tài khoản người dùng mới (kiểm tra trùng cả 2 bảng tài khoản) | Công khai |
+| `POST` | `/logout` | Đăng xuất & huỷ phiên (kèm CSRF token) | Đã đăng nhập |
+| `GET` / `POST` | `/toi/ho-so` | Xem/cập nhật hồ sơ cá nhân (`POST` chỉ cho `USER`) | Đã đăng nhập |
+| `POST` | `/toi/doi-mat-khau` | Đổi mật khẩu (xác minh mật khẩu cũ bằng BCrypt) | Đã đăng nhập |
+
+### 8.3. Người dùng (`USER`)
+| Method | Endpoint | Mô tả | Đăng nhập / Role |
+|---|---|---|---|
+| `POST` | `/phien/{id}/dang-ky` | Đăng ký tham gia phiên & nộp cọc 10% (`pt`: `CHUYEN_KHOAN`/`THE`/`VI_DIEN_TU`) | `USER` |
+| `POST` | `/phien/{id}/dat-gia` | Đặt giá mới (`soTien`: số nguyên dương VND, chấp nhận 1 loại dấu phân cách hàng nghìn nhất quán) | `USER` |
+| `GET` | `/toi/dang-ky` | Xem các phiên đã đăng ký và trạng thái tiền cọc | `USER` |
+| `GET` | `/toi/thanh-toan` | Lịch sử giao dịch tiền cọc & thanh toán đơn hàng | `USER` |
+| `GET` | `/toi/don-hang` | Danh sách đơn hàng thắng đấu giá (đơn đã thanh toán hiển thị còn phải trả `0 ₫`) | `USER` |
+| `POST` | `/toi/don-hang/{id}/thanh-toan` | Thanh toán phần còn lại (`TongTien - TienCoc`) cho đơn của mình | `USER` |
+| `POST` | `/toi/don-hang/{id}/nhan-hang` | Xác nhận đã nhận hàng cho đơn `DANG_GIAO` của mình | `USER` |
+| `POST` | `/toi/don-hang/{id}/danh-gia` | Đánh giá 1 lần (1–5 sao) cho đơn `HOAN_TAT` của mình | `USER` |
+
+### 8.4. Quản trị & Nhân viên (`/admin/**`)
+| Method | Endpoint | Mô tả | Đăng nhập / Role |
+|---|---|---|---|
+| `GET` | `/admin` | Bảng điều khiển tổng quan (KPI **doanh thu** chỉ tính & hiển thị cho `QUAN_TRI`) | Tất cả 6 role nhân viên |
+| `GET` | `/admin/nguoi-dung` | Danh sách khách hàng & số phiên/đơn hàng | `QUAN_TRI`, `CSKH` |
+| `GET` | `/admin/danh-muc` | Xem & form thêm/sửa danh mục cây cha–con | `QUAN_TRI` |
+| `POST` | `/admin/danh-muc/luu` | Lưu danh mục (tự chặn chọn chính nó hoặc con làm cha) | `QUAN_TRI` |
+| `GET` | `/admin/vat-pham` | Danh sách vật phẩm (kèm form theo vai trò) | `QUAN_TRI`, `GIAM_DINH`, `DUYET` |
+| `POST` | `/admin/vat-pham/luu` | Thêm/sửa vật phẩm kèm link ảnh hoặc upload nhiều ảnh (`files`) | `QUAN_TRI` |
+| `POST` | `/admin/vat-pham/{id}/giam-dinh` | Cập nhật niên đại & tình trạng khi `CHO_DUYET` | `GIAM_DINH` |
+| `POST` | `/admin/vat-pham/{id}/duyet` | Duyệt vật phẩm `CHO_DUYET` → `SAN_SANG` (`usp_DuyetVatPham`) | `DUYET` |
+| `GET` | `/admin/phien` | Danh sách & form tạo phiên (`?tt=`, `?q=`) | `QUAN_TRI` |
+| `POST` | `/admin/phien/tao` | Tạo phiên mới (`giaKD` số nguyên dương tối đa 18 chữ số; bắt đầu ngay nếu `batDau <= now`) | `QUAN_TRI` |
+| `POST` | `/admin/phien/{id}/huy` | Huỷ phiên chưa kết thúc, hoàn cọc & trả vật phẩm về `SAN_SANG` | `QUAN_TRI` |
+| `GET` | `/admin/don-hang` | Danh sách đơn hàng & theo dõi vận chuyển | `DONG_GOI`, `VAN_CHUYEN`, `CSKH` |
+| `POST` | `/admin/don-hang/{id}/dong-goi` | Xác nhận đóng gói đơn `DA_THANH_TOAN` → `DA_DONG_GOI` | `DONG_GOI` |
+| `POST` | `/admin/don-hang/{id}/giao-hang` | Nhập đơn vị VC & mã vận đơn → `DANG_GIAO` | `VAN_CHUYEN` |
+| `GET` | `/admin/danh-gia` | Xem danh sách đánh giá khách hàng | `CSKH` |
+| `GET` | `/admin/nhan-vien` | Danh sách & form thêm/sửa nhân viên | `QUAN_TRI` |
+| `POST` | `/admin/nhan-vien/luu` | Lưu nhân viên (chặn hạ quyền `QUAN_TRI` cuối cùng với khoá dòng giao dịch) | `QUAN_TRI` |
+
+---
+
+## 9. Các lệnh hữu ích khác
+
+| Mục đích | Lệnh PowerShell |
+|---|---|
+| Biên dịch kiểm tra nhanh (không chạy test) | `.\mvnw.cmd -q test-compile` |
+| Build file JAR production (bỏ qua test) | `.\mvnw.cmd -DskipTests package` |
+| Chạy file JAR production đã build | `java -jar .\target\auction-system-1.0.0.jar` |
+| Kiểm tra code style / Lint | *Dự án không có cấu hình linter riêng* |
+| Reset lại dữ liệu demo sạch *(MẤT DỮ LIỆU DB HIỆN TẠI!)* | `powershell -ExecutionPolicy Bypass -File .\setup.ps1 -ResetDb` |
+
+### Chạy bộ kiểm thử tích hợp JUnit T0–T12 (an toàn trên DB test riêng)
+
+> **CẢNH BÁO CỰC KỲ QUAN TRỌNG:** `ConstraintsIntegrationTest` có `@BeforeAll` gọi `sqlcmd` để **DROP & tạo lại** cơ sở dữ liệu theo `-Ddb.script` (mặc định `database.sql`). Class này đã được gắn chốt an toàn yêu cầu cả `SPRING_DATASOURCE_URL` và `-Ddb.script` cùng trỏ về DB test (hoặc cùng trỏ DB thật). **Khuyến nghị luôn chạy trên DB test riêng** (ví dụ `DauGiaDoCo_Test`):
+
+```powershell
+# 1. Tạo bản sao tạm database_test.sql (ngoài repo) đã đổi toàn bộ tên DB thành DauGiaDoCo_Test
+$testSql = "$env:TEMP\database_test.sql"
+(Get-Content .\database.sql -Raw -Encoding UTF8) -replace 'DauGiaDoCo', 'DauGiaDoCo_Test' | Set-Content $testSql -Encoding UTF8
+
+# 2. Chạy toàn bộ test T0–T12 trên DauGiaDoCo_Test (không ảnh hưởng DB thật)
+$testUrl = "<DIEN_DB_TEST_URL>"   # ví dụ JDBC trỏ tới databaseName=DauGiaDoCo_Test
+$env:SPRING_DATASOURCE_URL = $testUrl
+.\mvnw.cmd test "-DargLine=-Dspring.datasource.url=$testUrl -Ddb.script=$testSql"
+Remove-Item Env:SPRING_DATASOURCE_URL
+```
+
+---
+
+## 10. Xử lý lỗi thường gặp
+
+| Triệu chứng / Lỗi | Nguyên nhân | Lệnh / Cách xử lý nhanh (PowerShell) |
+|---|---|---|
+| `Port 8080 was already in use` | Đã có tiến trình giữ cổng `8080` | Tìm & dừng PID hoặc đổi cổng tạm:<br>`Get-NetTCPConnection -LocalPort 8080 \| Select-Object OwningProcess`<br>`Stop-Process -Id <PID> -Force`<br>*(hoặc chạy với `--server.port=8081`)* |
+| `Connection refused ... localhost:1433` | SQL Server chưa bật TCP/IP cổng `1433` hoặc dịch vụ đang dừng | Mở PowerShell Admin chạy `powershell -ExecutionPolicy Bypass -File .\setup.ps1 -NoRun` hoặc kiểm tra dịch vụ: `Get-Service *SQL*` |
+| `Login failed for user ...` | Chưa bật **Mixed Mode Authentication** hoặc chưa tạo login DB | Bật Mixed Mode trong SQL Server Properties → Security, restart dịch vụ SQL Server, rồi nạp lại `database.sql` (chú ý cảnh báo mất dữ liệu) |
+| `running scripts is disabled on this system` | Chính sách thực thi PowerShell chặn chạy `.ps1` | Chạy kèm cờ bypass: `powershell -ExecutionPolicy Bypass -File .\setup.ps1 -NoRun` |
+| `JAVA_HOME` sai hoặc không nhận `java` | Chưa cài JDK 21 hoặc biến môi trường trỏ JDK khác | Kiểm tra: `java -version`; `echo $env:JAVA_HOME`. Đặt tạm trong tab PowerShell: `$env:JAVA_HOME = "<DIEN_DUONG_DAN_JDK_21>"; $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"` |
+| Không tìm thấy lệnh `sqlcmd` | Chưa cài SQL Server Command Line Utilities | Cài *Microsoft Command Line Utilities for SQL Server* (ODBC Tools) rồi mở lại Terminal VS Code |
+| Tiếng Việt bị lỗi font trong DB | Nạp `database.sql` thiếu cờ UTF-8 | Luôn dùng `-f 65001`: `sqlcmd -S "localhost,1433" -E -b -f 65001 -i .\database.sql` |
+| Không DROP được DB khi reset | App hoặc SSMS đang mở kết nối tới DB | Dừng app (`Ctrl + C`) và đóng các tab query SSMS đang chọn DB đó |
+| Lỗi `403 Forbidden` khi gọi `POST` từ Postman / `Invoke-RestMethod` | Spring Security bật **CSRF** mặc định cho mọi request `POST` | Khi gọi form `POST` từ script ngoài, cần gửi kèm session cookie và tham số `_csrf` lấy từ trang HTML (trình duyệt tự xử lý sẵn qua `th:action`). |
+| Lỗi **CORS** khi gọi `/api/phien/{id}` từ domain/port khác | Ứng dụng là SSR cùng origin, không cấu hình CORS mở rộng | Gọi API từ chính origin `http://localhost:8080` hoặc cấu hình proxy khi tích hợp frontend ngoài |
+| `Msg 1934 ... incorrect settings: 'QUOTED_IDENTIFIER'` khi chạy `UPDATE` tay bằng `sqlcmd` | `sqlcmd` mặc định `QUOTED_IDENTIFIER OFF` trên bảng có filtered index (`UX_Phien_Mo`) | Thêm `SET QUOTED_IDENTIFIER ON;` ở đầu câu lệnh SQL |
+| Thiếu package Maven khi offline / tải lỗi | Lỗi mạng hoặc cache `~/.m2` hỏng | Chạy lại `.\mvnw.cmd -U test-compile` khi có kết nối mạng |
