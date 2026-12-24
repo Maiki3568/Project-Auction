@@ -170,7 +170,8 @@ BEGIN
     UPDATE VatPham SET TrangThai = 'DANG_DAU_GIA' WHERE MaVP = @vp AND TrangThai = 'SAN_SANG';
     IF @@ROWCOUNT = 0
       THROW 50012, N'Vật phẩm chưa sẵn sàng (chưa duyệt, đang đấu giá hoặc đã bán)', 1;
-    INSERT INTO PhienDauGia (MaVP, GiaKD, GiaHT, BatDau, KetThuc) VALUES (@vp, @gia, @gia, @bd, @kt);
+    DECLARE @tt VARCHAR(20) = CASE WHEN @bd <= SYSDATETIME() THEN 'DANG_DIEN_RA' ELSE 'CHUA_DIEN_RA' END;
+    INSERT INTO PhienDauGia (MaVP, GiaKD, GiaHT, BatDau, KetThuc, TrangThai) VALUES (@vp, @gia, @gia, @bd, @kt, @tt);
   COMMIT;
 END
 GO
@@ -199,7 +200,7 @@ BEGIN
     SELECT @ht = GiaHT, @tt = TrangThai, @bd = BatDau, @kt = KetThuc
       FROM PhienDauGia WITH (UPDLOCK, HOLDLOCK) WHERE MaPhien = @phien;
     SET @now = SYSDATETIME();
-    IF @tt IS NULL OR @tt <> 'DANG_DIEN_RA' OR @now < @bd OR @now >= @kt
+    IF @tt IS NULL OR @tt NOT IN ('CHUA_DIEN_RA','DANG_DIEN_RA') OR @now < @bd OR @now >= @kt
       THROW 50030, N'Phiên không ở trạng thái đang diễn ra', 1;
     SELECT @dk = d.MaDK FROM DangKy d
       JOIN ThanhToan t ON t.MaDK = d.MaDK AND t.TrangThai = 'THANH_CONG'
@@ -207,7 +208,7 @@ BEGIN
     IF @dk IS NULL THROW 50031, N'Bạn chưa đăng ký hoặc chưa đặt cọc phiên này', 1;
     IF @tien IS NULL OR @tien <= @ht THROW 50032, N'Giá đặt phải cao hơn giá hiện tại', 1;
     INSERT INTO LuotDatGia (MaDK, SoTien) VALUES (@dk, @tien);
-    UPDATE PhienDauGia SET GiaHT = @tien WHERE MaPhien = @phien;
+    UPDATE PhienDauGia SET GiaHT = @tien, TrangThai = 'DANG_DIEN_RA' WHERE MaPhien = @phien;
   COMMIT;
 END
 GO
