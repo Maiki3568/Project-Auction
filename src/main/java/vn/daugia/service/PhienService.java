@@ -153,8 +153,8 @@ public class PhienService {
     }
 
     public Detail getDetail(int maPhien, AuthUser me) {
-        PhienDauGia p = phienRepo.findById(maPhien).orElseThrow(() -> new BizException("Không tìm thấy phiên đấu giá."));
-        VatPham vp = vpRepo.findById(p.getMaVP()).orElseThrow(() -> new BizException("Không tìm thấy vật phẩm."));
+        PhienDauGia p = phienRepo.findById(maPhien).orElseThrow(() -> new NotFoundException("Không tìm thấy phiên đấu giá."));
+        VatPham vp = vpRepo.findById(p.getMaVP()).orElseThrow(() -> new NotFoundException("Không tìm thấy vật phẩm."));
         String tenDM = dmRepo.findById(vp.getMaDM()).map(DanhMuc::getTenDM).orElse("");
         List<String> anh = haRepo.findByMaVPOrderByMaHAAsc(vp.getMaVP()).stream().map(HinhAnh::getDuongDan).toList();
         if (anh.isEmpty()) anh = List.of("/img/default.svg");

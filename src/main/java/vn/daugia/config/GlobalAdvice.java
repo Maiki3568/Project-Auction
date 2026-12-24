@@ -15,8 +15,10 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import vn.daugia.service.BizException;
+import vn.daugia.service.NotFoundException;
 
 import java.beans.PropertyEditorSupport;
 import java.util.Map;
@@ -65,6 +67,29 @@ public class GlobalAdvice {
         }
         res.setStatus(404);
         m.addAttribute("msg", "Trang bạn tìm không tồn tại.");
+        return "error";
+    }
+
+    @ExceptionHandler(NotFoundException.class)
+    public Object resourceNotFound(NotFoundException ex, HttpServletRequest req, HttpServletResponse res, Model m) {
+        if (req.getRequestURI().startsWith("/api/")) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("error", ex.getMessage()));
+        }
+        res.setStatus(404);
+        m.addAttribute("msg", ex.getMessage());
+        return "error";
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public Object typeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest req, HttpServletResponse res, Model m) {
+        String msg = "Tham số yêu cầu không hợp lệ.";
+        if (req.getRequestURI().startsWith("/api/")) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", msg));
+        }
+        res.setStatus(400);
+        m.addAttribute("msg", msg);
         return "error";
     }
 

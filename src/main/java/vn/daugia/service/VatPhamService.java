@@ -101,9 +101,9 @@ public class VatPhamService {
     }
 
     public PublicDetail getPublicDetail(int maVP) {
-        VatPham vp = vpRepo.findById(maVP).orElseThrow(() -> new BizException("Không tìm thấy vật phẩm."));
+        VatPham vp = vpRepo.findById(maVP).orElseThrow(() -> new NotFoundException("Không tìm thấy vật phẩm."));
         if ("CHO_DUYET".equals(vp.getTrangThai())) {
-            throw new BizException("Không tìm thấy vật phẩm.");
+            throw new NotFoundException("Không tìm thấy vật phẩm.");
         }
         String tenDM = dmRepo.findById(vp.getMaDM()).map(DanhMuc::getTenDM).orElse("");
         List<String> anh = haRepo.findByMaVPOrderByMaHAAsc(maVP).stream().map(HinhAnh::getDuongDan).toList();
