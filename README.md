@@ -30,16 +30,16 @@ Hệ thống **Auctique (`DauGiaDoCo`)** mô phỏng trọn vẹn vòng đời �
 3. Người duyệt kiểm duyệt vật phẩm (`CHO_DUYET` → `SAN_SANG`).
 4. Quản trị viên tạo phiên đấu giá (tối đa 1 phiên chưa kết thúc cho mỗi vật phẩm; vật phẩm đã bán không thể đấu giá lại).
 5. Người dùng đăng ký tham gia, nộp **tiền cọc 10% giá khởi điểm** (`CEILING(GiaKD * 0.1)`, thanh toán mô phỏng) và đặt giá ẩn danh cạnh tranh theo thời gian thực (tự cập nhật mỗi 3 giây qua `/api/phien/{id}`).
-6. Hết giờ, `PhienScheduler` (chu kỳ 5 giây) gọi `usp_CapNhatPhien` → `usp_ChotPhien`: tạo `KetQua`, sinh `DonHang` cho người thắng và tự động hoàn cọc (`DA_HOAN`) cho người thua (hoặc hoàn toàn bộ nếu không ai đặt giá / huỷ phiên).
+6. Hết giờ, `PhienScheduler` (chu kỳ 5 giây) gọi `usp_CapNhatPhien` → `usp_ChotPhien`: tạo `KetQua` (cùng giá ưu tiên lượt sớm hơn rồi `MaLuot` nhỏ hơn), sinh `DonHang` cho người thắng và tự động hoàn cọc (`DA_HOAN`) cho người thua (hoặc hoàn toàn bộ nếu không ai đặt giá / huỷ phiên). Nếu người thắng không thanh toán quá **`app.order-payment-timeout-hours`** giờ (mặc định `48`), `usp_HuyDonQuaHan` tự động huỷ đơn (`DA_HUY`), **không hoàn cọc**, đưa vật phẩm về `SAN_SANG` và loại trừ khỏi doanh thu.
 7. Người thắng thanh toán phần còn lại (`TongTien - TienCoc`) → Đóng gói → Giao hàng (kèm đơn vị vận chuyển & mã vận đơn) → Xác nhận đã nhận hàng → Đánh giá **1 lần** (1–5 sao).
 
 ### Vai trò người dùng & tính năng theo từng vai trò
 
 | Vai trò (Role) | Mã quyền trong DB / Security | Tính năng chính |
 |---|---|---|
-| **Khách vãng lai** | Chưa đăng nhập | Xem trang chủ (`/`), tìm/lọc phiên đấu giá (`/phien`), xem bộ sưu tập vật phẩm đã duyệt (`/vat-pham`, ẩn vật phẩm `CHO_DUYET` và ẩn tên nhân viên duyệt), xem chi tiết phiên & lịch sử giá ẩn danh (`/phien/{id}`), đăng ký tài khoản (`/register`), đăng nhập (`/login`). |
+| **Khách vãng lai** | Chưa đăng nhập | Xem trang chủ (`/`), tìm/lọc phiên đấu giá (`/phien`, báo lỗi và bỏ chọn nếu `?dm=` không tồn tại), xem bộ sưu tập vật phẩm đã duyệt (`/vat-pham`, ẩn vật phẩm `CHO_DUYET` và ẩn tên nhân viên duyệt, trả HTTP `404` khi mở trực tiếp), xem chi tiết phiên & lịch sử giá ẩn danh (`/phien/{id}`), đăng ký tài khoản (`/register`), đăng nhập (`/login`). |
 | **Người dùng** | `USER` | Mọi quyền khách + đăng ký & nộp cọc 10% (`/phien/{id}/dang-ky`), đặt giá số nguyên VND hợp lệ (`/phien/{id}/dat-gia`), xem phiên đã đăng ký & trạng thái cọc (`/toi/dang-ky`), xem lịch sử giao dịch cọc/đơn hàng (`/toi/thanh-toan`), quản lý đơn thắng (thanh toán phần còn lại, xác nhận nhận hàng, đánh giá 1 lần tại `/toi/don-hang`), cập nhật hồ sơ & đổi mật khẩu (`/toi/ho-so`). |
-| **Quản trị viên** | `QUAN_TRI` | Bảng điều khiển tổng quan có KPI doanh thu (`/admin`), quản lý danh mục cây cha–con chống vòng lặp (`/admin/danh-muc`), thêm/sửa vật phẩm + tải nhiều ảnh lưu tại `media/vat-pham/` (`/admin/vat-pham`, khoá sửa khi đang đấu giá hoặc đã bán), tạo/huỷ phiên đấu giá (`/admin/phien`), quản lý nhân viên & bảo vệ không cho hạ quyền `QUAN_TRI` cuối cùng (`/admin/nhan-vien`), xem danh sách khách hàng (`/admin/nguoi-dung`), đổi mật khẩu (`/toi/ho-so`). |
+| **Quản trị viên** | `QUAN_TRI` | Bảng điều khiển tổng quan có KPI doanh thu (`/admin`, loại đơn `DA_HUY`), quản lý danh mục cây cha–con chống vòng lặp (`/admin/danh-muc`), thêm/sửa vật phẩm + tải nhiều ảnh có kiểm tra magic bytes & tự dọn file mồ côi khi lỗi DB lưu tại `media/vat-pham/` (`/admin/vat-pham`, khoá sửa khi đang đấu giá hoặc đã bán), tạo/huỷ phiên đấu giá (`/admin/phien`), quản lý nhân viên & bảo vệ không cho hạ quyền `QUAN_TRI` cuối cùng (`/admin/nhan-vien`), xem danh sách khách hàng (`/admin/nguoi-dung`), đổi mật khẩu (`/toi/ho-so`). |
 | **Người giám định** | `GIAM_DINH` | Xem bảng điều khiển (`/admin`, không có KPI doanh thu), cập nhật niên đại & tình trạng bảo quản cho vật phẩm đang `CHO_DUYET` (`/admin/vat-pham`), đổi mật khẩu (`/toi/ho-so`). |
 | **Người duyệt vật phẩm** | `DUYET` | Xem bảng điều khiển (`/admin`, không có KPI doanh thu), duyệt vật phẩm từ `CHO_DUYET` sang `SAN_SANG` (`/admin/vat-pham/{id}/duyet`), đổi mật khẩu (`/toi/ho-so`). |
 | **Nhân viên đóng gói** | `DONG_GOI` | Xem bảng điều khiển (`/admin`, không có KPI doanh thu), xem đơn hàng và xác nhận đóng gói đơn `DA_THANH_TOAN` → `DA_DONG_GOI` (`/admin/don-hang`), đổi mật khẩu (`/toi/ho-so`). |
@@ -83,7 +83,8 @@ Tất cả phiên bản dưới đây đọc trực tiếp từ `pom.xml`, `.mvn
 | Microsoft SQL Server | `2019+` *(đã kiểm thử trên `17.0`)* | RDBMS lưu trữ 12 bảng, 1 trigger, 10 Stored Procedure |
 | Microsoft JDBC Driver (`mssql-jdbc`) | `13.4.0.jre11` | Kết nối JDBC tới SQL Server |
 | Apache Maven / Wrapper | `3.9.9` / `3.3.2` | Quản lý dependencies, build JAR (`mvnw.cmd`) |
-| JUnit Jupiter | `6.0.3` | Bộ kiểm thử tích hợp ràng buộc CSDL T0–T12 |
+| JUnit Jupiter | `6.0.3` | Bộ kiểm thử ràng buộc CSDL & hồi quy nghiệp vụ (30 tests) |
+| Spring Security Test | `7.1.4` | Hỗ trợ MockMvc + CSRF/role trong `BusinessLogicRegressionTest` (scope `test`) |
 
 **Dịch vụ tích hợp bên ngoài:** Dự án không có cổng thanh toán thật, dịch vụ email/SMS, Redis, Elasticsearch hay Swagger/OpenAPI.
 
@@ -137,13 +138,14 @@ auction-system/
     │   │   ├── repo/                      # 12 Spring Data JPA Repositories
     │   │   └── service/                   # Tầng nghiệp vụ & DAO gọi Stored Procedure
     │   │       ├── AuthBizService.java    # Đăng ký, cập nhật hồ sơ, đổi mật khẩu, ds khách hàng
-    │   │       ├── BizException.java      # Ngoại lệ nghiệp vụ trả thông báo thân thiện
+    │   │       ├── BizException.java      # Ngoại lệ nghiệp vụ (HTTP 400)
+    │   │       ├── NotFoundException.java # Ngoại lệ không tìm thấy / ẩn (HTTP 404)
     │   │       ├── DanhMucService.java    # Cây danh mục cha–con, chặn vòng lặp
     │   │       ├── DonHangService.java    # Đơn hàng, tính conLai, đánh giá, lịch sử thanh toán
-    │   │       ├── MediaStorageService.java # Lưu ảnh upload vào media/vat-pham/
+    │   │       ├── MediaStorageService.java # Kiểm tra magic bytes, lưu & dọn ảnh upload
     │   │       ├── NhanVienService.java   # Quản lý nhân viên, khoá hạ quyền QUAN_TRI cuối cùng
     │   │       ├── PhienService.java      # Danh sách/tìm kiếm/chi tiết phiên, chọn cọc 1-N an toàn
-    │   │       ├── SpDao.java             # Gọi 10 Stored Procedure SQL Server qua JdbcTemplate
+    │   │       ├── SpDao.java             # Gọi 11 Stored Procedure SQL Server qua JdbcTemplate
     │   │       ├── SqlErrorMapper.java    # Chuyển mã lỗi SQL (50000+, 2627, 2601, 547) sang tiếng Việt
     │   │       └── VatPhamService.java    # Quản lý vật phẩm, lọc công khai ẩn CHO_DUYET & tên NV duyệt
     │   └── resources/
@@ -161,7 +163,8 @@ auction-system/
     │           ├── toi/                   # dang-ky.html, don-hang.html, ho-so.html, thanh-toan.html
     │           └── admin/                 # dashboard, danh-gia, danh-muc, don-hang, nguoi-dung, nhan-vien, phien, vat-pham
     └── test/java/vn/daugia/
-        └── ConstraintsIntegrationTest.java # Kiểm thử T0–T12 trên SQL Server thật (có guard DB)
+        ├── ConstraintsIntegrationTest.java  # Kiểm thử ràng buộc SQL T0–T12 (13 tests, có guard DB)
+        └── BusinessLogicRegressionTest.java # Kiểm thử hồi quy B1–B8, CN-3/4, upload, N+1, timeout, IDOR/CSRF (17 tests)
 ```
 
 ---
@@ -244,6 +247,7 @@ spring.thymeleaf.encoding=UTF-8
 spring.servlet.multipart.max-file-size=5MB
 spring.servlet.multipart.max-request-size=25MB
 app.media-dir=media
+app.order-payment-timeout-hours=48
 ```
 
 *Giải thích các placeholder:*
@@ -332,6 +336,7 @@ Spring Boot cho phép ghi đè mọi khoá trong `src/main/resources/application
 | `spring.servlet.multipart.max-file-size` | `5MB` | Không | Dung lượng tối đa mỗi ảnh upload |
 | `spring.servlet.multipart.max-request-size` | `25MB` | Không | Tổng dung lượng tối đa 1 request upload nhiều ảnh |
 | `app.media-dir` / `APP_MEDIA_DIR` | `media` | Không | Thư mục lưu tệp ảnh tải lên (phục vụ tại `/media/**`) |
+| `app.order-payment-timeout-hours` / `APP_ORDER_PAYMENT_TIMEOUT_HOURS` | `48` | Không | Số giờ tối đa chờ người thắng thanh toán trước khi `usp_HuyDonQuaHan` tự động huỷ đơn (`DA_HUY`), không hoàn cọc và trả vật phẩm về `SAN_SANG` |
 
 *Ghi chú:* Dự án **không có** file `.env` hay `.env.example`; toàn bộ cấu hình mặc định nằm trong `src/main/resources/application.properties`.
 
@@ -375,8 +380,8 @@ Khi nạp `database.sql`, hệ thống tạo sẵn **9 tài khoản demo** (mậ
 | `GET` | `/phien` | Danh sách phiên đấu giá (`?dm=`, `?q=`, `?tt=`, `?sort=`) | Công khai |
 | `GET` | `/phien/{id}` | Chi tiết phiên, ảnh, đếm ngược, lịch sử giá ẩn danh | Công khai |
 | `GET` | `/vat-pham` | Bộ sưu tập vật phẩm đã duyệt (`?dm=`, `?q=`, `?tt=`, ẩn `CHO_DUYET`) | Công khai |
-| `GET` | `/vat-pham/{id}` | Chi tiết hiện vật đã duyệt (chặn `CHO_DUYET`, ẩn tên NV duyệt) | Công khai |
-| `GET` | `/api/phien/{id}` | **REST JSON** trạng thái phiên, giá hiện tại, `daDangKy`, `daCoc`, lịch sử giá; trả JSON lỗi chuẩn HTTP `400`/`404`/`500` | Công khai *(cờ `daDangKy`, `daCoc` tuỳ session)* |
+| `GET` | `/vat-pham/{id}` | Chi tiết hiện vật đã duyệt (ẩn `CHO_DUYET` → HTTP `404`, ẩn tên NV duyệt) | Công khai |
+| `GET` | `/api/phien/{id}` | **REST JSON** trạng thái phiên, giá hiện tại, `daDangKy`, `daCoc`, lịch sử giá; trả JSON lỗi chuẩn HTTP `400` (tham số sai kiểu như `/api/phien/abc`), `404` (không tìm thấy như `/api/phien/99999`), `500` (generic) | Công khai *(cờ `daDangKy`, `daCoc` tuỳ session)* |
 | `GET` | `/media/**` | Phục vụ tệp ảnh đã tải lên từ thư mục `app.media-dir` | Công khai |
 
 ### 8.2. Xác thực & Tài khoản
@@ -433,9 +438,9 @@ Khi nạp `database.sql`, hệ thống tạo sẵn **9 tài khoản demo** (mậ
 | Kiểm tra code style / Lint | *Dự án không có cấu hình linter riêng* |
 | Reset lại dữ liệu demo sạch *(MẤT DỮ LIỆU DB HIỆN TẠI!)* | `powershell -ExecutionPolicy Bypass -File .\setup.ps1 -ResetDb` |
 
-### Chạy bộ kiểm thử tích hợp JUnit T0–T12 (an toàn trên DB test riêng)
+### Chạy bộ kiểm thử tự động JUnit (30 tests, an toàn trên DB test riêng)
 
-> **CẢNH BÁO CỰC KỲ QUAN TRỌNG:** `ConstraintsIntegrationTest` có `@BeforeAll` gọi `sqlcmd` để **DROP & tạo lại** cơ sở dữ liệu theo `-Ddb.script` (mặc định `database.sql`). Class này đã được gắn chốt an toàn yêu cầu cả `SPRING_DATASOURCE_URL` và `-Ddb.script` cùng trỏ về DB test (hoặc cùng trỏ DB thật). **Khuyến nghị luôn chạy trên DB test riêng** (ví dụ `DauGiaDoCo_Test`):
+> **CẢNH BÁO CỰC KỲ QUAN TRỌNG:** Cả `ConstraintsIntegrationTest` (13 tests) và `BusinessLogicRegressionTest` (17 tests) đều có `@BeforeAll` / `@BeforeEach` gọi `sqlcmd` để **DROP & tạo lại** cơ sở dữ liệu theo `-Ddb.script` (mặc định `database.sql`). Hai class đã được gắn chốt an toàn yêu cầu cả `SPRING_DATASOURCE_URL` và `-Ddb.script` cùng trỏ về DB test. **Khuyến nghị luôn chạy trên DB test riêng** (ví dụ `DauGiaDoCo_Test`):
 
 ```powershell
 # 1. Tạo bản sao tạm database_test.sql (ngoài repo) đã đổi toàn bộ tên DB thành DauGiaDoCo_Test
