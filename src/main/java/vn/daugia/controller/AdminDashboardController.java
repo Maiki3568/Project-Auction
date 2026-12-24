@@ -1,9 +1,11 @@
 package vn.daugia.controller;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import vn.daugia.config.AuthUser;
 import vn.daugia.service.AuthBizService;
 import vn.daugia.service.DonHangService;
 import vn.daugia.service.PhienService;
@@ -26,7 +28,7 @@ public class AdminDashboardController {
     }
 
     @GetMapping
-    public String dashboard(Model m) {
+    public String dashboard(@AuthenticationPrincipal AuthUser me, Model m) {
         var vps = vpService.listAll();
         var sessions = phienService.listAllForAdmin();
         var orders = dhService.listAllAdmin();
@@ -40,7 +42,9 @@ public class AdminDashboardController {
         m.addAttribute("tongDH", orders.size());
         m.addAttribute("dhCanXuLy", orders.stream().filter(o ->
                 "DA_THANH_TOAN".equals(o.dh().getTrangThai()) || "DA_DONG_GOI".equals(o.dh().getTrangThai())).count());
-        m.addAttribute("doanhThu", dhService.sumDoanhThu());
+        if (me != null && me.hasRole("QUAN_TRI")) {
+            m.addAttribute("doanhThu", dhService.sumDoanhThu());
+        }
         m.addAttribute("tongUser", authBiz.countUsers());
         m.addAttribute("tongDG", reviews.size());
 

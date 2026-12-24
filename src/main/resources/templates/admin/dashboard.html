@@ -48,7 +48,7 @@
         </div>
       </div>
     </div>
-    <div class="col-sm-6 col-lg-3">
+    <div class="col-sm-6 col-lg-3" th:if="${me.hasRole('QUAN_TRI') and doanhThu != null}">
       <div class="kpi-card">
         <div class="kpi-icon"><i class="bi bi-cash-stack"></i></div>
         <div>
