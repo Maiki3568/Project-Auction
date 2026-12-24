@@ -83,6 +83,7 @@ public class Fmt {
             case "DA_DONG_GOI" -> "Đã đóng gói";
             case "DANG_GIAO" -> "Đang giao";
             case "HOAN_TAT" -> "Hoàn tất";
+            case "DA_HUY" -> "Đã huỷ";
             default -> s;
         };
     }
@@ -95,6 +96,7 @@ public class Fmt {
             case "DA_DONG_GOI" -> "bg-primary";
             case "DANG_GIAO" -> "bg-secondary";
             case "HOAN_TAT" -> "bg-success";
+            case "DA_HUY" -> "bg-danger";
             default -> "bg-secondary";
         };
     }

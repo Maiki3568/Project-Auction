@@ -121,7 +121,7 @@ public class DonHangService {
 
     public BigDecimal sumDoanhThu() {
         return dhRepo.findAll().stream()
-                .filter(d -> !"CHO_THANH_TOAN".equals(d.getTrangThai()))
+                .filter(d -> !"CHO_THANH_TOAN".equals(d.getTrangThai()) && !"DA_HUY".equals(d.getTrangThai()))
                 .map(DonHang::getTongTien)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }

@@ -111,9 +111,10 @@ CREATE TABLE DonHang (
   MaNguoiMua INT NOT NULL,
   TongTien DECIMAL(18,0) NOT NULL CHECK (TongTien > 0),
   TrangThai VARCHAR(20) NOT NULL DEFAULT 'CHO_THANH_TOAN'
-    CHECK (TrangThai IN ('CHO_THANH_TOAN','DA_THANH_TOAN','DA_DONG_GOI','DANG_GIAO','HOAN_TAT')),
+    CONSTRAINT CK_DH_TrangThai CHECK (TrangThai IN ('CHO_THANH_TOAN','DA_THANH_TOAN','DA_DONG_GOI','DANG_GIAO','HOAN_TAT','DA_HUY')),
   DonViVC NVARCHAR(100) NULL,
   MaVanDon VARCHAR(50) NULL,
+  TaoLuc DATETIME2(0) NOT NULL CONSTRAINT DF_DH_TaoLuc DEFAULT SYSDATETIME(),
   /* Người mua bắt buộc là người thắng */
   CONSTRAINT FK_DH_KQ FOREIGN KEY (MaKQ, MaNguoiMua) REFERENCES KetQua(MaKQ, MaNguoiThang),
   CONSTRAINT UQ_DH_Mua UNIQUE (MaDH, MaNguoiMua),
@@ -320,6 +321,37 @@ BEGIN
   UPDATE DonHang SET TrangThai = 'HOAN_TAT'
     WHERE MaDH = @dh AND MaNguoiMua = @nd AND TrangThai = 'DANG_GIAO';
   IF @@ROWCOUNT = 0 THROW 50065, N'Đơn không phải của bạn hoặc chưa giao', 1;
+END
+GO
+CREATE PROCEDURE usp_HuyDonQuaHan @gio INT = 48 AS
+BEGIN
+  SET NOCOUNT ON; SET XACT_ABORT ON;
+  IF @gio IS NULL OR @gio <= 0 THROW 50082, N'Số giờ quá hạn không hợp lệ', 1;
+  BEGIN TRAN;
+    DECLARE @expired TABLE (MaDH INT PRIMARY KEY, MaVP INT);
+    INSERT INTO @expired (MaDH, MaVP)
+      SELECT h.MaDH, p.MaVP
+      FROM DonHang h WITH (UPDLOCK, HOLDLOCK)
+      JOIN KetQua k ON k.MaKQ = h.MaKQ
+      JOIN PhienDauGia p ON p.MaPhien = k.MaPhien
+      WHERE h.TrangThai = 'CHO_THANH_TOAN'
+        AND DATEADD(HOUR, @gio, h.TaoLuc) <= SYSDATETIME();
+
+    IF EXISTS (SELECT 1 FROM @expired)
+    BEGIN
+      UPDATE h SET TrangThai = 'DA_HUY'
+        FROM DonHang h JOIN @expired e ON e.MaDH = h.MaDH;
+      /* Không hoàn cọc của người thắng; trả vật phẩm về SAN_SANG nếu đang DA_BAN và không có phiên mở */
+      UPDATE v SET TrangThai = 'SAN_SANG'
+        FROM VatPham v
+        WHERE v.TrangThai = 'DA_BAN'
+          AND v.MaVP IN (SELECT DISTINCT MaVP FROM @expired)
+          AND NOT EXISTS (
+            SELECT 1 FROM PhienDauGia p2
+            WHERE p2.MaVP = v.MaVP AND p2.TrangThai IN ('CHUA_DIEN_RA','DANG_DIEN_RA')
+          );
+    END
+  COMMIT;
 END
 GO
 

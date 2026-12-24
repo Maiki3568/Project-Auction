@@ -2,6 +2,7 @@ package vn.daugia.entity;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "DonHang")
@@ -29,6 +30,9 @@ public class DonHang {
     @Column(name = "MaVanDon", length = 50)
     private String maVanDon;
 
+    @Column(name = "TaoLuc", insertable = false, updatable = false)
+    private LocalDateTime taoLuc;
+
     public Integer getMaDH() { return maDH; }
     public void setMaDH(Integer maDH) { this.maDH = maDH; }
     public Integer getMaKQ() { return maKQ; }
@@ -43,4 +47,6 @@ public class DonHang {
     public void setDonViVC(String donViVC) { this.donViVC = donViVC; }
     public String getMaVanDon() { return maVanDon; }
     public void setMaVanDon(String maVanDon) { this.maVanDon = maVanDon; }
+    public LocalDateTime getTaoLuc() { return taoLuc; }
+    public void setTaoLuc(LocalDateTime taoLuc) { this.taoLuc = taoLuc; }
 }

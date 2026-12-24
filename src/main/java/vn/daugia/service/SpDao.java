@@ -93,6 +93,10 @@ public class SpDao {
         });
     }
 
+    public void huyDonQuaHan(int gio) {
+        call("{call usp_HuyDonQuaHan(?)}", cs -> cs.setInt(1, gio));
+    }
+
     @FunctionalInterface
     private interface Binder {
         void bind(CallableStatement cs) throws java.sql.SQLException;

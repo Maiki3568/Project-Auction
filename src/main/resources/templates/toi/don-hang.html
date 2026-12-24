@@ -28,7 +28,7 @@
          th:with="step=${o.dh.trangThai == 'CHO_THANH_TOAN' ? 1 : (o.dh.trangThai == 'DA_THANH_TOAN' ? 2 : (o.dh.trangThai == 'DA_DONG_GOI' ? 3 : (o.dh.trangThai == 'DANG_GIAO' ? 4 : 5)))}">
 
       <!-- 5-Step Progress Bar -->
-      <ul class="order-stepper mb-3">
+      <ul class="order-stepper mb-3" th:if="${o.dh.trangThai != 'DA_HUY'}">
         <li class="order-step" th:classappend="${step > 1 ? 'done' : (step == 1 ? 'current' : '')}">
           <div class="order-step-dot"><i class="bi bi-check" th:if="${step > 1}"></i><span th:if="${step <= 1}">1</span></div>
           Chờ thanh toán
@@ -140,6 +140,12 @@
           <div th:if="${o.dh.trangThai == 'DA_THANH_TOAN' or o.dh.trangThai == 'DA_DONG_GOI'}"
                class="text-muted small text-center p-2 border rounded bg-light">
             <i class="bi bi-hourglass-split me-1"></i>Đơn hàng đang được chuẩn bị và bàn giao vận chuyển.
+          </div>
+
+          <!-- Cancelled due to payment timeout -->
+          <div th:if="${o.dh.trangThai == 'DA_HUY'}"
+               class="alert alert-antique-err py-2 px-3 mb-0 small">
+            <i class="bi bi-x-circle-fill me-1"></i>Đơn hàng đã bị huỷ do quá hạn thanh toán. Tiền cọc không được hoàn lại.
           </div>
         </div>
       </div>
