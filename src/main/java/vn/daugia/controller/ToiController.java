@@ -1,7 +1,14 @@
 package vn.daugia.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -71,6 +78,7 @@ public class ToiController {
     public String capNhatHoSo(@Valid @ModelAttribute("profileForm") ProfileForm pf,
                               BindingResult br,
                               @AuthenticationPrincipal AuthUser me,
+                              HttpServletRequest req,
                               RedirectAttributes ra) {
         if (me.isStaff()) {
             ra.addFlashAttribute("err", "Tài khoản nhân viên do Quản trị viên cập nhật thông tin.");
@@ -81,7 +89,19 @@ public class ToiController {
             return "redirect:/toi/ho-so";
         }
         try {
-            authBiz.updateProfile(me.getId(), pf);
+            NguoiDung updated = authBiz.updateProfile(me.getId(), pf);
+            AuthUser fresh = new AuthUser(me.getId(), updated.getTenDN(), updated.getMatKhau(),
+                    updated.getHoTen(), me.getRole(), me.isStaff());
+            Authentication cur = SecurityContextHolder.getContext().getAuthentication();
+            Authentication next = new UsernamePasswordAuthenticationToken(
+                    fresh, cur != null ? cur.getCredentials() : null, fresh.getAuthorities());
+            SecurityContext ctx = SecurityContextHolder.createEmptyContext();
+            ctx.setAuthentication(next);
+            SecurityContextHolder.setContext(ctx);
+            HttpSession session = req.getSession(false);
+            if (session != null) {
+                session.setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, ctx);
+            }
             ra.addFlashAttribute("ok", "Cập nhật hồ sơ cá nhân thành công!");
         } catch (BizException ex) {
             ra.addFlashAttribute("err", ex.getMessage());

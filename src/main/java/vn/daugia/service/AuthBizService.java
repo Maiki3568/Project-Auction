@@ -47,7 +47,7 @@ public class AuthBizService {
         return nvRepo.findById(maNV).orElseThrow(() -> new BizException("Không tìm thấy nhân viên."));
     }
 
-    public void updateProfile(int maND, ProfileForm f) {
+    public NguoiDung updateProfile(int maND, ProfileForm f) {
         NguoiDung nd = getNguoiDung(maND);
         String em = f.getEmail().trim();
         if (ndRepo.existsByEmailAndMaNDNot(em, maND)) {
@@ -58,7 +58,7 @@ public class AuthBizService {
         nd.setSdt(f.getSdt().trim());
         nd.setDiaChi(f.getDiaChi().trim());
         try {
-            ndRepo.save(nd);
+            return ndRepo.save(nd);
         } catch (DataAccessException ex) {
             throw new BizException(SqlErrorMapper.toMessage(ex));
         }
