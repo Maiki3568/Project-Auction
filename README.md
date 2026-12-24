@@ -18,6 +18,8 @@
 8. [Danh sách API & Endpoints](#8-danh-sách-api--endpoints)
 9. [Các lệnh hữu ích khác](#9-các-lệnh-hữu-ích-khác)
 10. [Xử lý lỗi thường gặp](#10-xử-lý-lỗi-thường-gặp)
+11. [Tài khoản demo và dữ liệu test](#11-tài-khoản-demo-và-dữ-liệu-test)
+12. [Kịch bản demo từng bước (10 luồng)](#12-kịch-bản-demo-từng-bước-10-luồng)
 
 ---
 
@@ -344,19 +346,19 @@ Spring Boot cho phép ghi đè mọi khoá trong `src/main/resources/application
 
 ## 7. Tài khoản mẫu & dữ liệu seed
 
-Khi nạp `database.sql`, hệ thống tạo sẵn **9 tài khoản demo** (mật khẩu BCrypt giống nhau cho mọi tài khoản seed — **xem giá trị gốc ở chú thích mục `DỮ LIỆU DEMO` trong file `database.sql`**; tuyệt đối không dùng mật khẩu demo cho môi trường thật).
+Khi nạp `database.sql`, hệ thống tạo sẵn **9 tài khoản demo** (toàn bộ dùng cùng mật khẩu demo `123456`, đã kiểm chứng đăng nhập; tuyệt đối không dùng mật khẩu demo cho môi trường thật). Thời gian các phiên demo trong `database.sql` đều tính tương đối theo `SYSDATETIME()` / `DATEADD(...)` nên không bị hết hạn theo ngày cố định.
 
 | Vai trò | Tên đăng nhập (`TaiKhoan` / `TenDN`) | Email | Mật khẩu | Màn hình chính sau đăng nhập |
 |---|---|---|---|---|
-| Quản trị viên (`QUAN_TRI`) | `admin` | *(không có)* | `<XEM_TRONG_database.sql>` | `/admin` |
-| Người duyệt vật phẩm (`DUYET`) | `duyet` | *(không có)* | `<XEM_TRONG_database.sql>` | `/admin` → `/admin/vat-pham` |
-| Người giám định (`GIAM_DINH`) | `giamdinh` | *(không có)* | `<XEM_TRONG_database.sql>` | `/admin` → `/admin/vat-pham` |
-| Nhân viên đóng gói (`DONG_GOI`) | `donggoi` | *(không có)* | `<XEM_TRONG_database.sql>` | `/admin` → `/admin/don-hang` |
-| Nhân viên vận chuyển (`VAN_CHUYEN`) | `vanchuyen` | *(không có)* | `<XEM_TRONG_database.sql>` | `/admin` → `/admin/don-hang` |
-| Chăm sóc khách hàng (`CSKH`) | `cskh` | *(không có)* | `<XEM_TRONG_database.sql>` | `/admin` → `/admin/don-hang`, `/admin/danh-gia` |
-| Người dùng (`USER`) | `an` | `an@demo.vn` | `<XEM_TRONG_database.sql>` | `/` (có đơn `#1` `HOAN_TAT`, chưa đánh giá) |
-| Người dùng (`USER`) | `minh` | `minh@demo.vn` | `<XEM_TRONG_database.sql>` | `/` (đã cọc phiên `#1`; có đơn `#2` `DA_THANH_TOAN`) |
-| Người dùng (`USER`) | `hoa` | `hoa@demo.vn` | `<XEM_TRONG_database.sql>` | `/` (đã cọc & đang giữ giá cao nhất phiên `#1`) |
+| Quản trị viên (`QUAN_TRI`) | `admin` | *(không có)* | `123456` | `/admin` |
+| Người duyệt vật phẩm (`DUYET`) | `duyet` | *(không có)* | `123456` | `/admin` → `/admin/vat-pham` |
+| Người giám định (`GIAM_DINH`) | `giamdinh` | *(không có)* | `123456` | `/admin` → `/admin/vat-pham` |
+| Nhân viên đóng gói (`DONG_GOI`) | `donggoi` | *(không có)* | `123456` | `/admin` → `/admin/don-hang` |
+| Nhân viên vận chuyển (`VAN_CHUYEN`) | `vanchuyen` | *(không có)* | `123456` | `/admin` → `/admin/don-hang` |
+| Chăm sóc khách hàng (`CSKH`) | `cskh` | *(không có)* | `123456` | `/admin` → `/admin/don-hang`, `/admin/danh-gia` |
+| Người dùng (`USER`) | `an` | `an@demo.vn` | `123456` | `/` (có đơn `#1` `HOAN_TAT`, chưa đánh giá) |
+| Người dùng (`USER`) | `minh` | `minh@demo.vn` | `123456` | `/` (đã cọc phiên `#1`; có đơn `#2` `DA_THANH_TOAN`) |
+| Người dùng (`USER`) | `hoa` | `hoa@demo.vn` | `123456` | `/` (đã cọc & đang giữ giá cao nhất phiên `#1`) |
 
 ### Vật phẩm có sẵn sau khi nạp `database.sql`
 
@@ -472,3 +474,191 @@ Remove-Item Env:SPRING_DATASOURCE_URL
 | Lỗi **CORS** khi gọi `/api/phien/{id}` từ domain/port khác | Ứng dụng là SSR cùng origin, không cấu hình CORS mở rộng | Gọi API từ chính origin `http://localhost:8080` hoặc cấu hình proxy khi tích hợp frontend ngoài |
 | `Msg 1934 ... incorrect settings: 'QUOTED_IDENTIFIER'` khi chạy `UPDATE` tay bằng `sqlcmd` | `sqlcmd` mặc định `QUOTED_IDENTIFIER OFF` trên bảng có filtered index (`UX_Phien_Mo`) | Thêm `SET QUOTED_IDENTIFIER ON;` ở đầu câu lệnh SQL |
 | Thiếu package Maven khi offline / tải lỗi | Lỗi mạng hoặc cache `~/.m2` hỏng | Chạy lại `.\mvnw.cmd -U test-compile` khi có kết nối mạng |
+
+---
+
+## 11. Tài khoản demo và dữ liệu test
+
+> **Cảnh báo:** Toàn bộ giao dịch đặt cọc và thanh toán trong hệ thống là **thanh toán giả lập** (xử lý mô phỏng qua Stored Procedure `usp_DangKy` và `usp_ThanhToanDon`, luôn ghi nhận `THANH_CONG` khi hợp lệ). Hệ thống **không** tích hợp cổng thanh toán thật và **không** có số thẻ test — **chỉ để kiểm thử, không nhập thông tin thẻ hay tài khoản ngân hàng thật.**
+
+### 11.1. Bảng tài khoản demo (đã kiểm chứng đăng nhập 9/9)
+
+| Vai trò | Tên đăng nhập | Mật khẩu | Phạm vi kiểm thử |
+|---|---|---|---|
+| Quản trị viên (`QUAN_TRI`) | `admin` | `123456` | Dashboard có KPI doanh thu (`/admin`), danh mục cây (`/admin/danh-muc`), thêm/sửa vật phẩm & upload ảnh (`/admin/vat-pham`), tạo/huỷ phiên (`/admin/phien`), quản lý nhân viên (`/admin/nhan-vien`), danh sách khách hàng (`/admin/nguoi-dung`). |
+| Người duyệt vật phẩm (`DUYET`) | `duyet` | `123456` | Dashboard (không có doanh thu), duyệt vật phẩm từ `CHO_DUYET` sang `SAN_SANG` (`/admin/vat-pham`). |
+| Người giám định (`GIAM_DINH`) | `giamdinh` | `123456` | Dashboard (không có doanh thu), cập nhật niên đại & tình trạng khi vật phẩm đang `CHO_DUYET` (`/admin/vat-pham`). |
+| Nhân viên đóng gói (`DONG_GOI`) | `donggoi` | `123456` | Dashboard (không có doanh thu), xác nhận đóng gói đơn `DA_THANH_TOAN` → `DA_DONG_GOI` (`/admin/don-hang`). |
+| Nhân viên vận chuyển (`VAN_CHUYEN`) | `vanchuyen` | `123456` | Dashboard (không có doanh thu), nhập đơn vị VC & mã vận đơn cho đơn `DA_DONG_GOI` → `DANG_GIAO` (`/admin/don-hang`). |
+| Chăm sóc khách hàng (`CSKH`) | `cskh` | `123456` | Dashboard (không có doanh thu), xem đơn hàng chỉ đọc (`/admin/don-hang`), xem khách hàng (`/admin/nguoi-dung`), xem đánh giá (`/admin/danh-gia`). |
+| Người mua (`USER`) | `an` | `123456` | Có sẵn đơn `#1` (*Tủ gỗ gụ*, `HOAN_TAT`, chưa đánh giá). Dùng để kiểm thử đặt cọc/đặt giá phiên mới, đánh giá, và chặn IDOR. |
+| Người mua (`USER`) | `minh` | `123456` | Đã cọc phiên `#1` (*Tranh sơn mài phố cổ*); có sẵn đơn `#2` (*Đĩa sứ men ngọc*, `DA_THANH_TOAN`, chờ đóng gói). |
+| Người mua (`USER`) | `hoa` | `123456` | Đã cọc và đang giữ giá cao nhất phiên `#1` (`22.000.000 ₫`). |
+
+*(Lưu ý: Chỉ ghi mật khẩu demo của tài khoản ứng dụng; mật khẩu SQL Server không được ghi trong tài liệu này.)*
+
+### 11.2. Bảng dữ liệu test tiêu biểu
+
+| Nhóm kiểm thử | Dữ liệu nhập | Kết quả mong đợi |
+|---|---|---|
+| Đăng ký trùng tài khoản khách | `tenDN = lan` *(đã tồn tại)* | Từ chối: `Tên đăng nhập đã tồn tại.` |
+| Đăng ký trùng tài khoản nhân viên | `tenDN = admin` | Từ chối: `Tên đăng nhập đã tồn tại.` |
+| Đăng ký trùng email | `email = an@demo.vn` | Từ chối: `Email đã được sử dụng.` |
+| Đăng nhập sai mật khẩu | `username = lan`, `password = wrongpass` | Redirect `/login?error`, hiện: `Tên đăng nhập hoặc mật khẩu không chính xác.` |
+| Lọc danh mục không tồn tại | `GET /?dm=99999` (hoặc `/phien?dm=99999`, `/vat-pham?dm=99999`) | Bỏ chọn danh mục, hiện cảnh báo: `Danh mục bạn chọn không tồn tại. Đang hiển thị tất cả.` |
+| Mở trực tiếp vật phẩm chờ duyệt | `GET /vat-pham/{id}` với `TrangThai = CHO_DUYET` | Trả **HTTP `404`**, không lộ thông tin vật phẩm |
+| Giá khởi điểm có phần thập phân | `giaKD = 1000000.99` tại `/admin/phien/tao` | Từ chối validation: `Giá khởi điểm phải là số nguyên dương (tối đa 18 chữ số)` |
+| Đăng ký cọc lần 2 cùng phiên | Bấm / gửi POST `/phien/{id}/dang-ky` khi đã đăng ký | Từ chối: `Bạn đã đăng ký phiên này rồi` |
+| Đặt giá khi chưa đăng ký / chưa cọc | `soTien = 11000000` (tài khoản `an` chưa cọc phiên đó) | Từ chối: `Bạn chưa đăng ký hoặc chưa đặt cọc phiên này` |
+| Đặt giá hợp lệ (số nguyên thuần) | `soTien = 11000000` (cao hơn giá hiện tại `10.000.000 ₫`) | Thành công: `Đặt giá thành công!`, `GiaHT = 11000000` |
+| Đặt giá hợp lệ (1 loại dấu phân cách hàng nghìn) | `soTien = 12.000.000` (cao hơn giá hiện tại `11.000.000 ₫`) | Thành công: `Đặt giá thành công!`, `GiaHT = 12000000` |
+| Đặt giá bằng giá hiện tại | `soTien = 10000000` (khi `GiaHT = 10000000`) | Từ chối: `Giá đặt phải cao hơn giá hiện tại` |
+| Đặt giá thấp hơn giá hiện tại | `soTien = 11500000` (khi `GiaHT = 12000000`) | Từ chối: `Giá đặt phải cao hơn giá hiện tại` |
+| Đặt giá có phần thập phân | `soTien = 11000000.5` hoặc `23000000.00` | Từ chối: `Số tiền đặt giá phải là số nguyên dương hợp lệ (VND).` |
+| Đặt giá trộn dấu / âm / ký hiệu khoa học | `23.000,000`, `-500`, `1.5e7`, `23,00000` | Từ chối: `Số tiền đặt giá phải là số nguyên dương hợp lệ (VND).` |
+| API phiên không tồn tại / sai kiểu | `GET /api/phien/99999` · `GET /api/phien/abc` | JSON lỗi **HTTP `404`** · **HTTP `400`** |
+| Đánh giá trùng trên đơn đã đánh giá | `POST /toi/don-hang/{id}/danh-gia` lần 2 | Từ chối: `Đơn hàng này đã được đánh giá rồi.` |
+
+---
+
+## 12. Kịch bản demo từng bước (10 luồng)
+
+> Toàn bộ 10 luồng dưới đây đã được chạy kiểm chứng trực tiếp trên **`DauGiaDoCo_Test`** (dữ liệu seed mới, mọi thời gian tính tương đối từ thời điểm chạy). Để thử nhiều vai cùng lúc, mở nhiều cửa sổ trình duyệt/ẩn danh riêng.
+
+### Luồng 1 — Đăng ký, đăng nhập & chặn trùng tên đăng nhập / email
+- **Tài khoản dùng:** Khách chưa đăng nhập (và tài khoản vừa tạo `lan` / `123456`).
+- **Các bước:**
+  1. Mở `http://localhost:8080/register`, nhập `tenDN = lan`, `matKhau = 123456`, `hoTen = Nguyễn Thị Lan`, `email = lan@demo.vn`, `sdt = 0909123456`, `diaChi = Hà Nội`, bấm **Đăng Ký Tài Khoản**.
+  2. Thử đăng ký lại với `tenDN = lan` (hoặc `tenDN = admin`, email khác) rồi bấm **Đăng Ký Tài Khoản**.
+  3. Thử đăng ký lại với `tenDN = lan3`, `email = an@demo.vn` rồi bấm **Đăng Ký Tài Khoản**.
+  4. Mở `/login`, thử nhập `username = lan`, `password = wrongpass` → bấm **Đăng Nhập Sàn**.
+  5. Nhập đúng `username = lan`, `password = 123456` → bấm **Đăng Nhập Sàn**.
+- **Kết quả mong đợi:**
+  - Bước 1: Chuyển sang `/login`, hiện thông báo `Đăng ký tài khoản thành công! Vui lòng đăng nhập.`; bảng `NguoiDung` có bản ghi `lan` (mật khẩu lưu dạng BCrypt).
+  - Bước 2: Hiện lỗi `Tên đăng nhập đã tồn tại.` (chặn trùng cả `NguoiDung` lẫn `NhanVien`).
+  - Bước 3: Hiện lỗi `Email đã được sử dụng.`.
+  - Bước 4: Redirect `/login?error`, hiện lỗi `Tên đăng nhập hoặc mật khẩu không chính xác.`.
+  - Bước 5: Đăng nhập thành công, chuyển về `/`.
+
+### Luồng 2 — Thêm, giám định, duyệt vật phẩm & ẩn vật phẩm chưa duyệt với khách
+- **Tài khoản dùng:** `admin`, Khách chưa đăng nhập, `giamdinh`, `duyet` (mật khẩu tất cả: `123456`).
+- **Các bước:**
+  1. Đăng nhập `admin`, vào `/admin/vat-pham`, nhập `tenVP = Chén trà sứ cổ`, `maDM = Gốm sứ`, `nienDai = Thế kỷ 19`, `tinhTrang = Khá`, `moTa = Chén men lam`, `dsAnh = /img/binh-gom-hoa-lam.jpg` (hoặc tải ảnh JPG/PNG/WEBP/GIF thật từ máy), bấm **Lưu vật phẩm**.
+  2. Mở trình duyệt chưa đăng nhập (Khách): kiểm tra `/`, `/vat-pham` và mở trực tiếp `/vat-pham/{MaVP_moi}`.
+  3. Đăng nhập `giamdinh`, vào `/admin/vat-pham`, bấm **Giám định** ở dòng *Chén trà sứ cổ* (`/admin/vat-pham?gd={MaVP_moi}`), sửa `nienDai = Cuối thế kỷ 19`, `tinhTrang = Nguyên vẹn`, bấm **Lưu kết quả giám định**.
+  4. Đăng nhập `duyet`, vào `/admin/vat-pham`, bấm **Duyệt** ở dòng *Chén trà sứ cổ*.
+  5. Khách mở lại `/vat-pham/{MaVP_moi}`.
+- **Kết quả mong đợi:**
+  - Bước 1: Hiện `Thêm vật phẩm thành công!`; DB: `VatPham.TrangThai = 'CHO_DUYET'`, `MaNVDuyet = NULL`.
+  - Bước 2: `/` và `/vat-pham` **không** hiển thị *Chén trà sứ cổ*; truy cập trực tiếp `/vat-pham/{MaVP_moi}` trả **HTTP `404`**.
+  - Bước 3: Hiện `Cập nhật thông tin giám định thành công!`.
+  - Bước 4: Hiện `Duyệt vật phẩm thành công! Vật phẩm đã sẵn sàng đấu giá.`; DB: `VatPham.TrangThai = 'SAN_SANG'`, `MaNVDuyet = 2`.
+  - Bước 5: Trả **HTTP `200`**, hiển thị vật phẩm và **không** hiển thị tên nhân viên duyệt (`Lê Văn Duyệt`).
+
+### Luồng 3 — Tạo phiên đấu giá bắt đầu ngay, kéo dài vài phút
+- **Tài khoản dùng:** `admin` (`123456`).
+- **Các bước:**
+  1. Vào `/admin/phien`, chọn vật phẩm *Chén trà sứ cổ* (đang `SAN_SANG`).
+  2. Thử nhập `giaKD = 1000000.99`, `batDau = hiện tại + 5 phút`, `ketThuc = hiện tại + 15 phút`, bấm **Tạo phiên đấu giá**.
+  3. Nhập `giaKD = 10000000`, `batDau = hiện tại - 1 phút` *(hoặc đúng phút hiện tại)*, `ketThuc = hiện tại + 5 phút`, bấm **Tạo phiên đấu giá**.
+- **Kết quả mong đợi:**
+  - Bước 2: Form báo lỗi validation `Giá khởi điểm phải là số nguyên dương (tối đa 18 chữ số)`, không tạo phiên.
+  - Bước 3: Hiện `Tạo phiên đấu giá thành công!`; DB: `PhienDauGia.TrangThai = 'DANG_DIEN_RA'` **ngay lập tức** (không phải chờ scheduler), `GiaHT = GiaKD = 10000000`, `VatPham.TrangThai = 'DANG_DAU_GIA'`.
+
+### Luồng 4 — Đăng ký tham gia phiên và đặt cọc (10%)
+- **Tài khoản dùng:** `lan` và `minh` (`123456`).
+- **Các bước:**
+  1. Đăng nhập `lan`, mở `/phien/{MaPhien_moi}`, chọn phương thức `Chuyển khoản ngân hàng` (`CHUYEN_KHOAN`), bấm **Đăng ký & Nộp cọc**.
+  2. Thử gửi lại yêu cầu đăng ký lần 2 vào cùng `/phien/{MaPhien_moi}/dang-ky`.
+  3. Đăng nhập `minh`, mở cùng `/phien/{MaPhien_moi}`, chọn `Thẻ ngân hàng` (`THE`), bấm **Đăng ký & Nộp cọc**.
+- **Kết quả mong đợi:**
+  - Bước 1 & 3: Hiện `Đăng ký tham gia và nộp cọc thành công!`, badge trạng thái cọc `Đã thanh toán`; DB: 2 dòng `DangKy` với `TienCoc = 1000000` (`CEILING(10000000 * 0.1)`) và 2 dòng `ThanhToan` với `TrangThai = 'THANH_CONG'`, `MaDH = NULL`.
+  - Bước 2: Hiện lỗi `Bạn đã đăng ký phiên này rồi`.
+
+### Luồng 5 — Hai người đặt giá & từ chối giá không hợp lệ / chưa đăng ký
+- **Tài khoản dùng:** `an` (chưa đăng ký phiên này), `lan`, `minh` (`123456`).
+- **Các bước:**
+  1. `an` (chưa đăng ký) thử gửi POST `/phien/{MaPhien_moi}/dat-gia` với `soTien = 11000000`.
+  2. `lan` nhập `10000000` (bằng giá hiện tại), bấm **Đặt giá**.
+  3. `lan` nhập `11000000.5` (có phần thập phân), bấm **Đặt giá**.
+  4. `lan` nhập `11000000`, bấm **Đặt giá**.
+  5. `minh` nhập `12.000.000` (dùng dấu chấm phân cách hàng nghìn nhất quán), bấm **Đặt giá**.
+  6. `lan` nhập `11500000` (thấp hơn giá hiện tại), bấm **Đặt giá**.
+  7. `lan` nhập `13000000`, bấm **Đặt giá**.
+- **Kết quả mong đợi:**
+  - Bước 1: Hiện lỗi `Bạn chưa đăng ký hoặc chưa đặt cọc phiên này`.
+  - Bước 2 & 6: Hiện lỗi `Giá đặt phải cao hơn giá hiện tại`.
+  - Bước 3: Hiện lỗi `Số tiền đặt giá phải là số nguyên dương hợp lệ (VND).`.
+  - Bước 4, 5, 7: Hiện `Đặt giá thành công!`, lịch sử giá ẩn danh tự cập nhật mỗi 3 giây (`Người tham gia #...`), DB: `PhienDauGia.GiaHT` lần lượt là `11000000` → `12000000` → `13000000` và có 3 bản ghi `LuotDatGia`.
+
+### Luồng 6 — Chốt phiên: xác định người thắng, tạo đơn, hoàn cọc người thua
+- **Tài khoản dùng:** Scheduler tự động (mỗi 5 giây), sau đó kiểm tra bằng `minh` và `lan`.
+- **Các bước:**
+  1. Chờ đến qua giờ `KetThuc` của phiên *(khi test nhanh trên **`DauGiaDoCo_Test`**, có thể chạy `UPDATE PhienDauGia SET KetThuc = DATEADD(SECOND, -2, SYSDATETIME()) WHERE MaPhien = {MaPhien_moi}` rồi chờ 5–10 giây)*.
+  2. `minh` vào `/toi/dang-ky` kiểm tra trạng thái cọc.
+  3. `lan` vào `/toi/don-hang` kiểm tra đơn hàng vừa sinh.
+- **Kết quả mong đợi:**
+  - `PhienScheduler` gọi `usp_CapNhatPhien` → `usp_ChotPhien`:
+    - `PhienDauGia.TrangThai = 'DA_KET_THUC'`.
+    - `KetQua`: `MaNguoiThang = MaND của lan`, `GiaChot = 13000000`.
+    - `DonHang`: `TrangThai = 'CHO_THANH_TOAN'`, `TongTien = 13000000`, `MaNguoiMua = MaND của lan`.
+    - `VatPham.TrangThai = 'DA_BAN'`.
+    - `ThanhToan` cọc của `minh` chuyển **`DA_HOAN`** (hiển thị `Đã hoàn cọc` trên `/toi/dang-ky`); cọc của `lan` giữ **`THANH_CONG`** để trừ vào đơn hàng.
+
+### Luồng 7 — Huỷ phiên và phiên không ai đặt giá (hoàn cọc)
+- **Tài khoản dùng:** `admin`, `minh`, `an` (`123456`).
+- **7a. Huỷ phiên:**
+  1. `admin` tại `/admin/phien`: tạo phiên cho *Lư hương đồng* (`MaVP = 5`), `giaKD = 3000000`, `batDau = hiện tại + 10 phút`, `ketThuc = hiện tại + 30 phút`.
+  2. `minh` mở phiên đó và bấm **Đăng ký & Nộp cọc** (`300.000 ₫`, phương thức `Ví điện tử` / `VI_DIEN_TU`).
+  3. `admin` tại `/admin/phien`, bấm **Huỷ phiên** ở dòng phiên vừa tạo.
+  - **Kết quả mong đợi:** Hiện `Huỷ phiên thành công! Tiền cọc đã được hoàn và vật phẩm đã sẵn sàng lại.`; DB: `PhienDauGia.TrangThai = 'DA_HUY'`, **không** tạo `KetQua`/`DonHang`, cọc `minh` chuyển `DA_HOAN`, `VatPham #5` quay về `SAN_SANG`.
+- **7b. Phiên không ai đặt giá:**
+  1. `admin` tạo phiên cho *Tượng gỗ Di Lặc* (`MaVP = 6`), `giaKD = 8000000`, `batDau = hiện tại - 1 phút`, `ketThuc = hiện tại + 5 phút`.
+  2. `an` mở phiên và bấm **Đăng ký & Nộp cọc** (`800.000 ₫`), **không ai đặt giá**.
+  3. Chờ hết giờ (trên DB test rút ngắn `KetThuc` để scheduler chốt ngay).
+  - **Kết quả mong đợi:** DB: `PhienDauGia.TrangThai = 'DA_KET_THUC'`, `KetQua.MaNguoiThang = NULL`, `GiaChot = NULL`, **không** sinh `DonHang`, cọc `an` chuyển `DA_HOAN`, `VatPham #6` quay về `SAN_SANG`.
+
+### Luồng 8 — Người thắng thanh toán phần còn lại & tự động huỷ đơn quá hạn 48 giờ
+- **Tài khoản dùng:** `lan` (8a), `minh` / dữ liệu test quá hạn (8b).
+- **8a. Thanh toán phần còn lại:**
+  1. `lan` vào `/toi/don-hang`, kiểm tra dòng đơn mới tạo ở Luồng 6 (`Tổng: 13.000.000 ₫`, `Đã cọc: 1.000.000 ₫`, `Còn phải trả: 12.000.000 ₫`).
+  2. Chọn phương thức `Chuyển khoản` (`CHUYEN_KHOAN`), bấm **Thanh toán**.
+  - **Kết quả mong đợi:** Hiện `Thanh toán đơn hàng thành công!`; DB: thêm `ThanhToan` với `SoTien = 12000000`, `TrangThai = 'THANH_CONG'`, `MaDH = {MaDH}`; `DonHang.TrangThai = 'DA_THANH_TOAN'`; trên giao diện `Còn phải trả` chuyển thành **`0 ₫`**.
+- **8b. Quá hạn thanh toán (mặc định `48` giờ, cấu hình qua `app.order-payment-timeout-hours`):**
+  1. Trên **`DauGiaDoCo_Test`**, đặt một đơn thử (ví dụ `MaDH = 2`) về `TrangThai = 'CHO_THANH_TOAN'` và `TaoLuc = DATEADD(HOUR, -49, SYSDATETIME())`.
+  2. Chờ scheduler 5 giây gọi `usp_HuyDonQuaHan`.
+  3. Đăng nhập `minh`, mở `/toi/don-hang`.
+  - **Kết quả mong đợi:** DB: `DonHang.TrangThai = 'DA_HUY'`, tiền cọc (`ThanhToan.MaDK = 5`) giữ nguyên `THANH_CONG` (**không hoàn cọc**), vật phẩm liên quan (`MaVP = 4`) trở về `SAN_SANG`, doanh thu `sumDoanhThu()` loại trừ đơn `DA_HUY`; giao diện hiện: `Đơn hàng đã bị huỷ do quá hạn thanh toán. Tiền cọc không được hoàn lại.`.
+
+### Luồng 9 — Đóng gói, giao hàng, xác nhận nhận hàng & đánh giá 1–5 sao
+- **Tài khoản dùng:** `donggoi`, `vanchuyen`, `lan`, `cskh` (`123456`).
+- **Các bước:**
+  1. Đăng nhập `donggoi`, vào `/admin/don-hang`, bấm **Xác nhận đóng gói** ở đơn của `lan`.
+  2. Đăng nhập `vanchuyen`, vào `/admin/don-hang`, nhập `Đơn vị vận chuyển = GHN`, `Mã vận đơn = GHN202601`, bấm **Giao hàng**.
+  3. Đăng nhập `lan`, vào `/toi/don-hang`, bấm **Xác nhận đã nhận hàng**.
+  4. `lan` chọn `5` sao, nhập nhận xét `Rất đẹp, giao nhanh`, bấm **Gửi đánh giá**.
+  5. Thử gửi POST `/toi/don-hang/{MaDH}/danh-gia` lần thứ 2.
+  6. Đăng nhập `cskh`, vào `/admin/danh-gia`.
+- **Kết quả mong đợi:**
+  - Bước 1: Hiện `Đã xác nhận đóng gói đơn hàng #{MaDH}.`; DB: `DonHang.TrangThai = 'DA_DONG_GOI'`.
+  - Bước 2: Hiện `Đã chuyển sang trạng thái Đang giao cho đơn hàng #{MaDH}.`; DB: `DonHang.TrangThai = 'DANG_GIAO'`, `DonViVC = 'GHN'`, `MaVanDon = 'GHN202601'`.
+  - Bước 3: Hiện `Xác nhận đã nhận hàng thành công. Bạn có thể đánh giá đơn hàng!`; DB: `DonHang.TrangThai = 'HOAN_TAT'`.
+  - Bước 4: Hiện `Cảm ơn bạn đã đánh giá đơn hàng!`; DB: thêm 1 dòng `DanhGia` (`SoSao = 5`).
+  - Bước 5: Hiện lỗi `Đơn hàng này đã được đánh giá rồi.` (chặn bởi cả service lẫn `UNIQUE(MaDH)`).
+  - Bước 6: `cskh` nhìn thấy đánh giá `Rất đẹp, giao nhanh` tại `/admin/danh-gia`.
+
+### Luồng 10 — Phân quyền, chặn IDOR & chỉ quản trị viên thấy doanh thu
+- **Tài khoản dùng:** `an` (`USER`), `cskh` (`CSKH`), `minh` (`USER`), `admin` (`QUAN_TRI`) — mật khẩu `123456`.
+- **Các bước:**
+  1. `an` truy cập `/admin/phien`.
+  2. `cskh` truy cập `/admin/nhan-vien`, sau đó truy cập `/admin`.
+  3. `admin` truy cập `/admin`.
+  4. `minh` gửi POST thử vào đơn hàng của `lan` (`thanh-toan`, `nhan-hang`, `danh-gia`).
+- **Kết quả mong đợi:**
+  - Bước 1: **HTTP `403`** — trang `403 — Không có quyền truy cập`.
+  - Bước 2: `/admin/nhan-vien` trả **HTTP `403`**; `/admin` trả **HTTP `200`** và **không** hiển thị thẻ `Doanh thu đã thanh toán` (bị chặn từ server).
+  - Bước 3: `/admin` trả **HTTP `200`** và hiển thị đầy đủ thẻ `Doanh thu đã thanh toán`.
+  - Bước 4: Cả 3 thao tác IDOR đều bị từ chối:
+    - `thanh-toan` → `Đơn không phải của bạn hoặc không chờ thanh toán`
+    - `nhan-hang` → `Đơn không phải của bạn hoặc chưa giao`
+    - `danh-gia` → `Bạn không có quyền đánh giá đơn hàng này.`
