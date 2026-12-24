@@ -1,5 +1,6 @@
 package vn.daugia.config;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -7,9 +8,12 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.WebInvocationPrivilegeEvaluator;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
+
+import java.net.URI;
 
 @Configuration
 public class SecurityConfig {
@@ -20,16 +24,34 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http,
+                                           ObjectProvider<WebInvocationPrivilegeEvaluator> privilegeEvaluatorProvider) throws Exception {
         HttpSessionRequestCache cache = new HttpSessionRequestCache();
         AuthenticationSuccessHandler onSuccess = (req, res, auth) -> {
             SavedRequest saved = cache.getRequest(req, res);
             if (saved != null) {
+                cache.removeRequest(req, res);
                 String url = saved.getRedirectUrl();
-                if (url != null && !url.contains("/login") && !url.contains("/error")
+                if ("GET".equalsIgnoreCase(saved.getMethod()) && url != null
+                        && !url.contains("/login") && !url.contains("/error")
                         && !url.contains("favicon") && !url.contains("/api/")) {
-                    res.sendRedirect(url);
-                    return;
+                    try {
+                        URI uri = URI.create(url);
+                        boolean sameHost = uri.getHost() == null || uri.getHost().equalsIgnoreCase(req.getServerName());
+                        String path = uri.getRawPath();
+                        String ctx = req.getContextPath();
+                        if (ctx != null && !ctx.isEmpty() && path != null && path.startsWith(ctx)) {
+                            path = path.substring(ctx.length());
+                        }
+                        WebInvocationPrivilegeEvaluator evaluator = privilegeEvaluatorProvider.getIfAvailable();
+                        if (sameHost && path != null && evaluator != null
+                                && evaluator.isAllowed(ctx == null ? "" : ctx, path, "GET", auth)) {
+                            res.sendRedirect(url);
+                            return;
+                        }
+                    } catch (IllegalArgumentException ignored) {
+                        // Fall through to default role target
+                    }
                 }
             }
             String target = "/";
