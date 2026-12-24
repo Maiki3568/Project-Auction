@@ -54,7 +54,7 @@ public class HomeController {
         }
         List<PhienService.Card> sessions = phienService.list(dm);
         m.addAttribute("list", sessions);
-        m.addAttribute("artifacts", vpService.listAll().stream().limit(6).toList());
+        m.addAttribute("artifacts", vpService.listPublic().stream().limit(6).toList());
         m.addAttribute("activeSessionsByVp", vpService.findActiveSessionsByVp());
         m.addAttribute("reviews", dhService.listDanhGia().stream().limit(3).toList());
         return "index";
@@ -92,7 +92,7 @@ public class HomeController {
         m.addAttribute("selectedDm", dm);
         m.addAttribute("q", q);
         m.addAttribute("tt", tt);
-        m.addAttribute("list", vpService.search(dm, q, tt));
+        m.addAttribute("list", vpService.searchPublic(dm, q, tt));
         m.addAttribute("activeSessionsByVp", vpService.findActiveSessionsByVp());
         return "vat-pham-list";
     }

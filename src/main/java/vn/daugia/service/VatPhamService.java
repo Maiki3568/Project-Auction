@@ -60,6 +60,23 @@ public class VatPhamService {
         this.dmService = dmService;
     }
 
+    public List<View> listPublic() {
+        return listAll().stream()
+                .filter(v -> !"CHO_DUYET".equals(v.vp().getTrangThai()))
+                .map(v -> new View(v.vp(), v.tenDM(), null, v.anh()))
+                .toList();
+    }
+
+    public List<View> searchPublic(Integer maDM, String q, String tt) {
+        if ("CHO_DUYET".equals(tt)) {
+            return List.of();
+        }
+        return search(maDM, q, tt).stream()
+                .filter(v -> !"CHO_DUYET".equals(v.vp().getTrangThai()))
+                .map(v -> new View(v.vp(), v.tenDM(), null, v.anh()))
+                .toList();
+    }
+
     public List<View> search(Integer maDM, String q, String tt) {
         List<View> all = new ArrayList<>(listAll());
         if (maDM != null) {
@@ -85,14 +102,14 @@ public class VatPhamService {
 
     public PublicDetail getPublicDetail(int maVP) {
         VatPham vp = vpRepo.findById(maVP).orElseThrow(() -> new BizException("Không tìm thấy vật phẩm."));
+        if ("CHO_DUYET".equals(vp.getTrangThai())) {
+            throw new BizException("Không tìm thấy vật phẩm.");
+        }
         String tenDM = dmRepo.findById(vp.getMaDM()).map(DanhMuc::getTenDM).orElse("");
-        String tenNV = vp.getMaNVDuyet() != null
-                ? nvRepo.findById(vp.getMaNVDuyet()).map(NhanVien::getHoTen).orElse(null)
-                : null;
         List<String> anh = haRepo.findByMaVPOrderByMaHAAsc(maVP).stream().map(HinhAnh::getDuongDan).toList();
         if (anh.isEmpty()) anh = List.of("/img/default.svg");
         List<PhienDauGia> sessions = phienRepo.findByMaVPInOrderByMaPhienDesc(List.of(maVP));
-        return new PublicDetail(vp, tenDM, tenNV, anh, sessions);
+        return new PublicDetail(vp, tenDM, null, anh, sessions);
     }
 
     public Map<Integer, PhienDauGia> findActiveSessionsByVp() {

@@ -35,7 +35,6 @@
         <label for="tt" class="form-label small fw-bold text-uppercase mb-1">Trạng thái vật phẩm</label>
         <select id="tt" name="tt" class="form-select">
           <option value="">Tất cả trạng thái</option>
-          <option value="CHO_DUYET" th:selected="${tt == 'CHO_DUYET'}">Chờ duyệt</option>
           <option value="SAN_SANG" th:selected="${tt == 'SAN_SANG'}">Sẵn sàng đấu giá</option>
           <option value="DANG_DAU_GIA" th:selected="${tt == 'DANG_DAU_GIA'}">Đang đấu giá</option>
           <option value="DA_BAN" th:selected="${tt == 'DA_BAN'}">Đã bán</option>

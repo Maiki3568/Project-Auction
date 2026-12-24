@@ -51,17 +51,8 @@
             <td class="py-2" th:text="${v.vp.nienDai ?: 'Chưa xác định'}"></td>
           </tr>
           <tr>
-            <th class="text-muted py-2">Tình trạng bảo quản</th>
-            <td class="py-2" th:text="${v.vp.tinhTrang ?: 'Đang cập nhật'}"></td>
-          </tr>
-          <tr>
-            <th class="text-muted py-2 border-bottom-0">Nhân viên duyệt</th>
-            <td class="py-2 border-bottom-0">
-              <span th:if="${v.tenNVDuyet != null}" class="text-success fw-semibold">
-                <i class="bi bi-patch-check-fill me-1"></i><span th:text="${v.tenNVDuyet}"></span>
-              </span>
-              <span th:if="${v.tenNVDuyet == null}" class="text-muted">Chưa duyệt</span>
-            </td>
+            <th class="text-muted py-2 border-bottom-0">Tình trạng bảo quản</th>
+            <td class="py-2 border-bottom-0" th:text="${v.vp.tinhTrang ?: 'Đang cập nhật'}"></td>
           </tr>
         </table>
       </div>
