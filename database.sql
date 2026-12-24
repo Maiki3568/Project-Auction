@@ -224,7 +224,7 @@ BEGIN
       UPDATE PhienDauGia SET TrangThai = 'DA_KET_THUC' WHERE MaPhien = @phien;
       SELECT TOP 1 @win = d.MaND, @gia = l.SoTien
         FROM LuotDatGia l JOIN DangKy d ON d.MaDK = l.MaDK
-        WHERE d.MaPhien = @phien ORDER BY l.SoTien DESC;
+        WHERE d.MaPhien = @phien ORDER BY l.SoTien DESC, l.ThoiDiem ASC, l.MaLuot ASC;
       INSERT INTO KetQua (MaPhien, MaNguoiThang, GiaChot) VALUES (@phien, @win, @gia);
       SET @kq = SCOPE_IDENTITY();
       IF @win IS NOT NULL
