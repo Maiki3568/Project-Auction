@@ -17,6 +17,8 @@ public final class SqlErrorMapper {
                 String low = msg.toLowerCase();
                 if (low.contains("uq_dk")) return "Bạn đã đăng ký phiên này rồi.";
                 if (low.contains("ux_phien_mo")) return "Vật phẩm đang có phiên đấu giá chưa kết thúc.";
+                if (low.contains("ux_tt_dk_thanhcong")) return "Đăng ký này đã có khoản đặt cọc thành công.";
+                if (low.contains("ux_tt_dh_thanhcong")) return "Đơn hàng này đã được thanh toán thành công.";
                 if (low.contains("danhgia") || low.contains("madh")) return "Đơn hàng này đã được đánh giá rồi.";
                 if (low.contains("tendn") || low.contains("taikhoan")) return "Tên đăng nhập đã tồn tại.";
                 if (low.contains("email")) return "Email đã được sử dụng.";
