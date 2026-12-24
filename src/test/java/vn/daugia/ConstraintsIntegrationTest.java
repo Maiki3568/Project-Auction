@@ -31,14 +31,31 @@ class ConstraintsIntegrationTest {
 
     @BeforeAll
     static void resetDatabase() throws Exception {
-        String dbFile = Path.of("database.sql").toAbsolutePath().toString();
+        String scriptProp = System.getProperty("db.script", "database.sql");
+        String dbUrl = System.getProperty("spring.datasource.url", "");
+        if (dbUrl.isBlank()) {
+            dbUrl = System.getenv().getOrDefault("SPRING_DATASOURCE_URL", "");
+        }
+        String scriptName = Path.of(scriptProp).getFileName().toString();
+        boolean scriptTargetsTest = scriptName.toLowerCase().contains("test");
+        boolean urlTargetsTest = dbUrl.toLowerCase().contains("daugiadoco_test");
+        if (dbUrl.isBlank() || (urlTargetsTest && !scriptTargetsTest) || (!urlTargetsTest && scriptTargetsTest)) {
+            throw new IllegalStateException(
+                    "Refusing to run destructive resetDatabase(): ensure both spring.datasource.url and -Ddb.script point to the same target DB (url="
+                            + dbUrl + ", db.script=" + scriptProp + ")");
+        }
+        String dbFile = Path.of(scriptProp).toAbsolutePath().toString();
+        String sqlContent = java.nio.file.Files.readString(Path.of(dbFile), java.nio.charset.StandardCharsets.UTF_8);
+        if (urlTargetsTest && java.util.regex.Pattern.compile("DauGiaDoCo(?!_Test)").matcher(sqlContent).find()) {
+            throw new IllegalStateException("Refusing to run: db.script still contains bare DauGiaDoCo reference.");
+        }
         ProcessBuilder pb = new ProcessBuilder(
-                "sqlcmd", "-S", "localhost", "-E", "-b", "-f", "65001", "-i", dbFile);
+                "sqlcmd", "-S", "localhost,1433", "-E", "-b", "-f", "65001", "-i", dbFile);
         pb.redirectErrorStream(true);
         Process p = pb.start();
         String out = new String(p.getInputStream().readAllBytes());
         int code = p.waitFor();
-        assertEquals(0, code, "Reset database.sql thất bại:\n" + out);
+        assertEquals(0, code, "Reset " + scriptName + " thất bại:\n" + out);
     }
 
     @Test
