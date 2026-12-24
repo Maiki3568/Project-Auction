@@ -195,44 +195,60 @@ git --version
 
 ## 5. Hướng dẫn cài đặt & chạy dự án (Windows PowerShell)
 
-### Cách A — Cài đặt nhanh bằng script `setup.ps1` (tuỳ chọn)
+> **Hiểu nhanh trong 15 giây (dành cho người mới):**
+> Hệ thống này chỉ gồm **2 phần** chạy trên máy bạn:
+> 1. **SQL Server** — nơi lưu dữ liệu (tài khoản, đồ cổ, phiên đấu giá, đơn hàng).
+> 2. **Code Java (Spring Boot)** — chạy lên sẽ mở thành trang web tại **`http://localhost:8080`**.
+>
+> - Bạn **không cần** cài Maven riêng (`mvnw.cmd` trong dự án tự tải giúp).
+> - Bạn **không cần** cài Docker nếu máy Windows đã cài sẵn SQL Server.
+> - Bạn **không bắt buộc** mở Tab 2 kiểm tra JSON API (chỉ dành cho người muốn test kỹ thuật; mở Chrome là dùng được ngay).
 
-> **Cảnh báo:** `setup.ps1` chạy `database.sql`, vốn chứa lệnh **`DROP DATABASE`** để tạo mới CSDL demo. **Không chạy** nếu bạn muốn giữ lại dữ liệu hiện có trong DB.
+---
 
-Mở **PowerShell với quyền Administrator**, `cd` vào `auction-system`, rồi chạy:
+### Cách 1 — Chạy tự động bằng 1 lệnh (`setup.ps1`, khuyên dùng cho lần đầu)
+
+> **Cảnh báo:** `setup.ps1` sẽ chạy `database.sql`, vốn có lệnh **`DROP DATABASE`** để tạo mới CSDL demo. **Không chạy** nếu bạn muốn giữ lại dữ liệu đang có trong DB.
+
+1. Nhấn nút **Windows** trên bàn phím → gõ `PowerShell` → click chuột phải vào **Windows PowerShell** → chọn **Run as Administrator**.
+2. Copy dán 2 dòng sau rồi nhấn **Enter** *(thay `<DIEN_DUONG_DAN_THU_MUC_DU_AN>` bằng thư mục chứa repo trên máy bạn, ví dụ `D:\projects\Online-Auction-System-SpringBoot-Starter`)*:
 
 ```powershell
+cd "<DIEN_DUONG_DAN_THU_MUC_DU_AN>\auction-system"
 powershell -ExecutionPolicy Bypass -File .\setup.ps1
 ```
 
-Nếu chỉ muốn chuẩn bị môi trường & nạp DB mà chưa chạy web:
+Script sẽ tự làm 4 việc: kiểm tra/cài JDK 21 → bật SQL Server cổng `1433` (Mixed Mode) → nạp database mẫu → khởi chạy website. Khi Terminal hiện dòng **`Started DauGiaApp`**, mở trình duyệt vào **`http://localhost:8080`**.
+
+Nếu chỉ muốn chuẩn bị môi trường & nạp DB mà **chưa** chạy web:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\setup.ps1 -NoRun
 ```
 
-### Cách B — Cài đặt & chạy từng bước thủ công (khuyến nghị)
+---
 
-#### Bước 1: Mở dự án trong Terminal VS Code
+### Cách 2 — Làm từng bước thủ công trong VS Code (dễ hiểu, không cần chạy quyền Admin)
+
+#### Bước 1: Mở đúng thư mục dự án trong VS Code
+
+1. Mở **VS Code** → bấm **File → Open Folder...** → chọn đúng thư mục **`auction-system`**.
+2. Mở Terminal bên dưới VS Code bằng phím tắt **`Ctrl + ~`** *(phím dấu ngã dưới nút `Esc`)*, hoặc vào menu **Terminal → New Terminal**.
+3. Dán 2 dòng sau để chắc chắn bạn đang đứng đúng chỗ *(nếu Terminal đã đứng sẵn ở `...\auction-system>` thì chỉ cần chạy dòng thứ 2)*:
 
 ```powershell
 cd "<DIEN_DUONG_DAN_THU_MUC_DU_AN>\auction-system"
 Get-ChildItem pom.xml, database.sql, mvnw.cmd
 ```
 
-*(Thay `<DIEN_DUONG_DAN_THU_MUC_DU_AN>` bằng thư mục chứa repo trên máy bạn, ví dụ `D:\projects\Online-Auction-System-SpringBoot-Starter`.)*
+- **Dấu hiệu đúng:** Terminal liệt kê đủ cả 3 file `pom.xml`, `database.sql`, `mvnw.cmd`.
 
-#### Bước 2: Tải dependencies Maven & kiểm tra biên dịch
+#### Bước 2: Kiểm tra file cấu hình kết nối Database (`src/main/resources/application.properties`)
 
-```powershell
-.\mvnw.cmd -q test-compile
-```
+Hiểu đơn giản, file này cho code Java biết cách kết nối tới SQL Server (địa chỉ máy, tên database, tài khoản và mật khẩu SQL).
 
-*(Lần đầu Maven Wrapper sẽ tự tải Apache Maven `3.9.9` và các thư viện Spring Boot vào thư mục `~/.m2/repository`.)*
-
-#### Bước 3: Kiểm tra & cấu hình `src/main/resources/application.properties`
-
-Mở file `src/main/resources/application.properties` và cập nhật các giá trị kết nối theo môi trường máy bạn:
+- Nếu bạn cài SQL Server bình thường trên máy và nạp `database.sql` ở Bước 3 thì file **đã khớp sẵn — không cần sửa gì**.
+- Chỉ cần sửa khi bạn tự đổi cổng, đổi tên DB hoặc mật khẩu SQL khác đi:
 
 ```properties
 server.port=8080
@@ -257,17 +273,24 @@ app.order-payment-timeout-hours=48
 - `<DIEN_DB_USER>`: Tên đăng nhập SQL Server tương ứng (xem tài khoản khởi tạo trong `database.sql`).
 - `<DIEN_DB_PASSWORD>`: Mật khẩu của tài khoản SQL Server tương ứng (không đưa mật khẩu thật lên kho mã nguồn công khai).
 
-#### Bước 4: Khởi tạo & seed cơ sở dữ liệu (lần đầu)
+#### Bước 3: Tạo Database & dữ liệu mẫu *(CHỈ LÀM 1 LẦN khi mới cài)*
 
-> **Cảnh báo mất dữ liệu:** File `database.sql` có lệnh `DROP DATABASE` ở đầu file. **Chỉ chạy** khi tạo DB lần đầu hoặc khi muốn xoá toàn bộ dữ liệu cũ để nạp lại dữ liệu demo.
+> **Cảnh báo mất dữ liệu:** File `database.sql` có lệnh `DROP DATABASE` ở đầu file (xoá DB cũ để tạo lại từ đầu). **Chỉ chạy** khi cài lần đầu hoặc khi muốn reset toàn bộ về dữ liệu demo.
 
 ```powershell
 sqlcmd -S "localhost,1433" -E -b -f 65001 -i .\database.sql
 ```
 
-*(Tham số `-f 65001` bắt buộc để nạp đúng bảng mã tiếng Việt UTF-8.)*
+*Ý nghĩa nhanh từng tham số:*
+- `-S "localhost,1433"`: kết nối vào SQL Server trên chính máy bạn ở cổng `1433`.
+- `-E`: đăng nhập bằng tài khoản Windows hiện tại.
+- `-b`: dừng ngay nếu có lỗi SQL.
+- `-f 65001`: nạp đúng tiếng Việt có dấu (UTF-8), thiếu tham số này sẽ lỗi font dữ liệu.
+- `-i .\database.sql`: chạy file tạo 12 bảng, trigger, thủ tục lưu trữ và dữ liệu mẫu.
 
-Nếu dùng **Docker** cho SQL Server (macOS/Linux hoặc Windows không cài SQL Server bản máy):
+- **Dấu hiệu thành công:** Hiện dòng **`Tạo CSDL DauGiaDoCo thành công.`**.
+
+*(Tuỳ chọn — chỉ dùng nếu máy bạn **không** cài SQL Server bản Windows hoặc đang dùng macOS/Linux)*: khởi chạy SQL Server bằng **Docker**:
 
 ```powershell
 docker run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=<DIEN_MAT_KHAU_SA_MANH>" -e "TZ=Asia/Ho_Chi_Minh" -p 1433:1433 -d mcr.microsoft.com/mssql/server:2022-latest
@@ -275,34 +298,51 @@ docker run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=<DIEN_MAT_KHAU_SA_MANH>" -e 
 
 *(Đặt `TZ=Asia/Ho_Chi_Minh` để giờ mở/đóng phiên không lệch múi giờ Việt Nam.)*
 
-#### Bước 5: Chia 2 tab Terminal trong VS Code để chạy & kiểm thử
+#### Bước 4: Tải thư viện & khởi động Website (trong Terminal VS Code)
 
-Vì hệ thống dùng kiến trúc **Monolithic Spring Boot + Thymeleaf** (cả Backend và Frontend chạy chung cổng `8080`), bạn chia 2 tab Terminal như sau:
+**Tab 1 — Chạy Backend & Web Frontend (bắt buộc):**
 
-**Tab 1 — Chạy Backend & Web Frontend (cổng `8080`):**
+Vì hệ thống dùng kiến trúc **Monolithic Spring Boot + Thymeleaf**, cả giao diện web lẫn Backend API chạy chung một lệnh và chung cổng **`8080`**:
 
 ```powershell
 cd "<DIEN_DUONG_DAN_THU_MUC_DU_AN>\auction-system"
 .\mvnw.cmd spring-boot:run
 ```
 
-*(Nếu muốn chạy trỏ tới một DB khác tạm thời không sửa file `application.properties`, đặt biến môi trường trước khi chạy trong cùng phiên PowerShell:)*
+- **Lần đầu chạy:** Máy sẽ tự tải Apache Maven `3.9.9` và các thư viện Spring Boot vào `~/.m2/repository`, nên hãy kiên nhẫn đợi khoảng **1–3 phút**. Những lần sau chỉ mất vài giây.
+- **Dấu hiệu thành công:** Terminal hiện dòng **`Started DauGiaApp in ... seconds`**.
+- **Lưu ý:** **Giữ nguyên cửa sổ Terminal này mở** trong lúc dùng web. Khi muốn tắt web, click vào Terminal và bấm **`Ctrl + C`**.
 
-```powershell
-$env:SPRING_DATASOURCE_URL = "<DIEN_DB_URL>"
-.\mvnw.cmd spring-boot:run
-```
+*(Tuỳ chọn cho dev: có thể kiểm tra biên dịch trước bằng `.\mvnw.cmd -q test-compile`, hoặc tạm trỏ sang DB khác mà không sửa file `application.properties` bằng cách chạy trước `$env:SPRING_DATASOURCE_URL = "<DIEN_DB_URL>"` trong cùng phiên PowerShell rồi mới chạy `.\mvnw.cmd spring-boot:run`.)*
 
-Đợi đến khi Terminal hiện dòng `Started DauGiaApp`. Nhấn `Ctrl + C` khi muốn dừng server.
+**Tab 2 — Kiểm tra REST API bằng lệnh *(tuỳ chọn, không bắt buộc)*:**
 
-**Tab 2 — Kiểm tra REST API, build & chạy test:**
+Mở thêm 1 tab Terminal (dấu `+` trong khung Terminal VS Code) nếu muốn xem dữ liệu JSON thô của phiên đấu giá #1:
 
 ```powershell
 cd "<DIEN_DUONG_DAN_THU_MUC_DU_AN>\auction-system"
 Invoke-RestMethod -Uri "http://localhost:8080/api/phien/1" | ConvertTo-Json -Depth 3
 ```
 
-*(Nếu PowerShell 5.1 hiển thị lỗi font tiếng Việt từ phản hồi JSON, có thể mở `http://localhost:8080/api/phien/1` trực tiếp trên trình duyệt.)*
+*(Nếu PowerShell 5.1 hiển thị lỗi font tiếng Việt từ phản hồi JSON, bạn cứ mở trực tiếp http://localhost:8080/api/phien/1 trên trình duyệt.)*
+
+#### Bước 5: Mở trình duyệt & đăng nhập thử
+
+Mở Chrome hoặc Edge, truy cập **`http://localhost:8080`**, bấm **Đăng nhập** và thử ngay các tài khoản demo (mật khẩu chung: **`123456`**):
+- **Người mua:** `an`, `minh`, hoặc `hoa`
+- **Quản trị viên (Admin):** `admin` *(các tài khoản nhân viên khác xem ở Mục 11)*
+
+---
+
+### Lần sau tắt máy mở lại thì chạy thế nào?
+
+Bạn **KHÔNG** cần làm lại từ đầu và **KHÔNG** chạy lại `database.sql` (chạy lại sẽ mất dữ liệu bạn đã thử!). Chỉ cần 3 bước:
+1. Mở VS Code vào thư mục `auction-system` → bấm **`Ctrl + ~`** mở Terminal.
+2. Gõ đúng 1 lệnh:
+   ```powershell
+   .\mvnw.cmd spring-boot:run
+   ```
+3. Đợi hiện **`Started DauGiaApp`** → mở **`http://localhost:8080`**.
 
 ### Các URL truy cập sau khi khởi động
 
