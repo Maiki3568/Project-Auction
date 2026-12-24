@@ -169,6 +169,26 @@ public class VatPhamService {
         saveByAdmin(f, List.of());
     }
 
+    public void validateBeforeSaveByAdmin(VatPhamForm f) {
+        if (!dmRepo.existsById(f.getMaDM())) {
+            throw new BizException("Danh mục không tồn tại.");
+        }
+        if (f.getMaVP() != null) {
+            VatPham vp = vpRepo.findById(f.getMaVP()).orElseThrow(() -> new BizException("Không tìm thấy vật phẩm."));
+            if ("DANG_DAU_GIA".equals(vp.getTrangThai()) || "DA_BAN".equals(vp.getTrangThai())) {
+                throw new BizException("Không thể sửa vật phẩm đang đấu giá hoặc đã bán.");
+            }
+        }
+        if (f.getDsAnh() != null) {
+            for (String line : f.getDsAnh().split("\\r?\\n")) {
+                String url = line.trim();
+                if (url.length() > 500) {
+                    throw new BizException("Đường dẫn ảnh tối đa 500 ký tự.");
+                }
+            }
+        }
+    }
+
     @Transactional
     public void saveByAdmin(VatPhamForm f, List<String> uploadedUrls) {
         if (!dmRepo.existsById(f.getMaDM())) {

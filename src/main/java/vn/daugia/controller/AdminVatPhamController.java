@@ -71,16 +71,23 @@ public class AdminVatPhamController {
             m.addAttribute("cats", dmService.treeList());
             return "admin/vat-pham";
         }
+        List<String> uploaded = List.of();
         try {
-            List<String> uploaded = mediaService.storeImages(files);
+            vpService.validateBeforeSaveByAdmin(f);
+            mediaService.validateImages(files);
+            uploaded = mediaService.storeImages(files);
             vpService.saveByAdmin(f, uploaded);
             ra.addFlashAttribute("ok", f.getMaVP() == null ? "Thêm vật phẩm thành công!" : "Cập nhật vật phẩm thành công!");
             return "redirect:/admin/vat-pham";
         } catch (BizException ex) {
+            mediaService.deleteStoredImages(uploaded);
             m.addAttribute("err", ex.getMessage());
             m.addAttribute("list", vpService.listAll());
             m.addAttribute("cats", dmService.treeList());
             return "admin/vat-pham";
+        } catch (RuntimeException ex) {
+            mediaService.deleteStoredImages(uploaded);
+            throw ex;
         }
     }
 
