@@ -107,14 +107,20 @@
         : d.trangThaiCoc === 'Đã thanh toán' ? 'bg-success' : 'bg-warning text-dark');
     }
     if (elBidBtn && elBidInput) {
-      const canBid = d.trangThai === 'DANG_DIEN_RA' && (d.daDangKy || daDangKyInit);
+      const canBid = d.trangThai === 'DANG_DIEN_RA' && d.daDangKy === true && d.daCoc === true;
       elBidBtn.disabled = !canBid;
       elBidInput.disabled = !canBid;
       if (elBidNote) {
         if (d.trangThai === 'CHUA_DIEN_RA') {
           elBidNote.textContent = 'Phiên chưa bắt đầu. Vui lòng chờ đến giờ mở phiên để đặt giá.';
         } else if (d.trangThai === 'DANG_DIEN_RA') {
-          elBidNote.textContent = 'Nhập giá cao hơn ' + d.giaHTText + ' để đặt giá.';
+          if (!d.daDangKy) {
+            elBidNote.textContent = 'Vui lòng đăng nhập và đăng ký tham gia phiên để đặt giá.';
+          } else if (!d.daCoc) {
+            elBidNote.textContent = 'Tiền cọc chưa được xác nhận thanh toán. Bạn chưa thể đặt giá.';
+          } else {
+            elBidNote.textContent = 'Nhập giá cao hơn ' + d.giaHTText + ' để đặt giá.';
+          }
         } else {
           elBidNote.textContent = 'Phiên không còn nhận đặt giá.';
         }

@@ -163,9 +163,9 @@
               <div class="input-group">
                 <input id="bid-input" type="number" step="1" min="1" name="soTien"
                        class="form-control" placeholder="Nhập mức giá cao hơn giá hiện tại"
-                       th:disabled="${d.phien.trangThai != 'DANG_DIEN_RA'}">
+                       th:disabled="${d.phien.trangThai != 'DANG_DIEN_RA' or !d.daCoc()}">
                 <button id="bid-btn" type="submit" class="btn-forest"
-                        th:disabled="${d.phien.trangThai != 'DANG_DIEN_RA'}">
+                        th:disabled="${d.phien.trangThai != 'DANG_DIEN_RA' or !d.daCoc()}">
                   <i class="bi bi-hammer"></i> Đặt giá
                 </button>
               </div>

@@ -167,7 +167,8 @@ public class PhienService {
 
         String ttCoc = null;
         if (myDk != null) {
-            ttCoc = ttRepo.findByMaDK(myDk.getMaDK()).map(ThanhToan::getTrangThai).orElse("CHO_XU_LY");
+            ThanhToan deposit = pickDepositPayment(ttRepo.findByMaDKOrderByMaTTDesc(myDk.getMaDK()));
+            ttCoc = deposit != null ? deposit.getTrangThai() : "CHO_XU_LY";
         }
 
         List<BidRow> history = new ArrayList<>();
@@ -222,6 +223,7 @@ public class PhienService {
             d.ketQua() != null ? d.ketQua().getGiaChot() : null,
             d.ketQua() != null && d.ketQua().getGiaChot() != null ? fmt.vnd(d.ketQua().getGiaChot()) : null,
             d.daDangKy(),
+            d.daCoc(),
             d.trangThaiCoc() != null ? fmt.ttTt(d.trangThaiCoc()) : null,
             items
         );
@@ -230,9 +232,14 @@ public class PhienService {
     public List<DangKyView> listDangKyCuaToi(int maND) {
         List<DangKy> list = dkRepo.findByMaNDOrderByThoiDiemDesc(maND);
         if (list.isEmpty()) return List.of();
+        Map<Integer, List<ThanhToan>> ttGroups = new HashMap<>();
+        for (ThanhToan t : ttRepo.findByMaDKInOrderByMaTTDesc(list.stream().map(DangKy::getMaDK).toList())) {
+            ttGroups.computeIfAbsent(t.getMaDK(), k -> new ArrayList<>()).add(t);
+        }
         Map<Integer, ThanhToan> ttMap = new HashMap<>();
-        for (ThanhToan t : ttRepo.findByMaDKIn(list.stream().map(DangKy::getMaDK).toList())) {
-            ttMap.put(t.getMaDK(), t);
+        for (Map.Entry<Integer, List<ThanhToan>> e : ttGroups.entrySet()) {
+            ThanhToan chosen = pickDepositPayment(e.getValue());
+            if (chosen != null) ttMap.put(e.getKey(), chosen);
         }
         Map<Integer, PhienDauGia> pMap = new HashMap<>();
         for (PhienDauGia p : phienRepo.findAllById(list.stream().map(DangKy::getMaPhien).toList())) {
@@ -259,6 +266,17 @@ public class PhienService {
                     t != null ? t.getPhuongThuc() : ""));
         }
         return out;
+    }
+
+    private static ThanhToan pickDepositPayment(List<ThanhToan> descList) {
+        if (descList == null || descList.isEmpty()) return null;
+        for (ThanhToan t : descList) {
+            if ("THANH_CONG".equals(t.getTrangThai())) return t;
+        }
+        for (ThanhToan t : descList) {
+            if ("DA_HOAN".equals(t.getTrangThai())) return t;
+        }
+        return descList.get(0);
     }
 
     private static int statusOrder(String s) {

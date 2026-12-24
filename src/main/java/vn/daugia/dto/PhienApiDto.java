@@ -20,6 +20,7 @@ public record PhienApiDto(
     BigDecimal giaChot,
     String giaChotText,
     boolean daDangKy,
+    boolean daCoc,
     String trangThaiCoc,
     List<BidItem> lichSu
 ) {
