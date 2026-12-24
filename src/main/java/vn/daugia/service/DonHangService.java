@@ -147,7 +147,7 @@ public class DonHangService {
             if (p != null) {
                 coc = dkRepo.findByMaNDAndMaPhien(maND, p.getMaPhien()).map(DangKy::getTienCoc).orElse(BigDecimal.ZERO);
             }
-            BigDecimal conLai = dh.getTongTien().subtract(coc);
+            BigDecimal conLai = calcConLai(dh, coc);
             out.add(new UserView(dh, p != null ? p.getMaPhien() : 0,
                     vp != null ? vp.getTenVP() : "",
                     vp != null ? imgMap.getOrDefault(vp.getMaVP(), "/img/default.svg") : "/img/default.svg",
@@ -182,7 +182,7 @@ public class DonHangService {
                     nd != null ? nd.getHoTen() : "",
                     nd != null ? nd.getSdt() : "",
                     nd != null ? nd.getDiaChi() : "",
-                    coc, dh.getTongTien().subtract(coc)));
+                    coc, calcConLai(dh, coc)));
         }
         return out;
     }
@@ -239,6 +239,14 @@ public class DonHangService {
                     nd != null ? nd.getTenDN() : ""));
         }
         return out;
+    }
+
+    private static BigDecimal calcConLai(DonHang dh, BigDecimal coc) {
+        if (!"CHO_THANH_TOAN".equals(dh.getTrangThai())) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal rem = dh.getTongTien().subtract(coc);
+        return rem.signum() < 0 ? BigDecimal.ZERO : rem;
     }
 
     private Map<Integer, KetQua> loadKq(Collection<DonHang> list) {
