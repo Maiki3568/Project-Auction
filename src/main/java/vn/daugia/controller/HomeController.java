@@ -16,10 +16,14 @@ import vn.daugia.service.VatPhamService;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 @Controller
 public class HomeController {
     private static final Set<String> VALID_PT = Set.of("CHUYEN_KHOAN", "THE", "VI_DIEN_TU");
+    private static final Pattern PLAIN_INT = Pattern.compile("^\\d+$");
+    private static final Pattern GROUPED_INT = Pattern.compile("^\\d{1,3}(?:(\\.|,|\\s)\\d{3})(?:\\1\\d{3})*$");
+    private static final BigDecimal MAX_AMOUNT = new BigDecimal("999999999999999999");
 
     private final PhienService phienService;
     private final DanhMucService dmService;
@@ -132,12 +136,19 @@ public class HomeController {
             if (soTien == null || soTien.isBlank()) {
                 throw new BizException("Vui lòng nhập số tiền đặt giá.");
             }
-            String clean = soTien.replaceAll("[.,\\s]", "");
+            String raw = soTien.trim();
+            if (!PLAIN_INT.matcher(raw).matches() && !GROUPED_INT.matcher(raw).matches()) {
+                throw new BizException("Số tiền đặt giá phải là số nguyên dương hợp lệ (VND).");
+            }
+            String clean = raw.replaceAll("[.,\\s]", "");
             BigDecimal val;
             try {
                 val = new BigDecimal(clean);
             } catch (NumberFormatException ex) {
                 throw new BizException("Số tiền đặt giá không hợp lệ.");
+            }
+            if (val.compareTo(BigDecimal.ZERO) <= 0 || val.compareTo(MAX_AMOUNT) > 0) {
+                throw new BizException("Số tiền đặt giá vượt quá giới hạn hợp lệ.");
             }
             spDao.datGia(me.getId(), id, val);
             ra.addFlashAttribute("ok", "Đặt giá thành công!");
