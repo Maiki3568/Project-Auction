@@ -82,7 +82,7 @@ Tất cả phiên bản dưới đây đọc trực tiếp từ `pom.xml`, `.mvn
 ### Database & Công cụ Build / Test
 | Công nghệ / Thư viện | Phiên bản | Vai trò |
 |---|---|---|
-| Microsoft SQL Server | `2019+` *(đã kiểm thử trên `17.0`)* | RDBMS lưu trữ 12 bảng, 1 trigger, 10 Stored Procedure |
+| Microsoft SQL Server | `2019+` *(đã kiểm thử trên `17.0`)* | RDBMS lưu trữ 12 bảng, 12 Stored Procedure (`usp_*`) |
 | Microsoft JDBC Driver (`mssql-jdbc`) | `13.4.0.jre11` | Kết nối JDBC tới SQL Server |
 | Apache Maven / Wrapper | `3.9.9` / `3.3.2` | Quản lý dependencies, build JAR (`mvnw.cmd`) |
 | JUnit Jupiter | `6.0.3` | Bộ kiểm thử ràng buộc CSDL & hồi quy nghiệp vụ (30 tests) |
@@ -97,9 +97,8 @@ Tất cả phiên bản dưới đây đọc trực tiếp từ `pom.xml`, `.mvn
 ```text
 auction-system/
 ├── .mvn/wrapper/maven-wrapper.properties  # Cấu hình Maven Wrapper 3.3.2 (Maven 3.9.9)
-├── image/                                 # Ảnh gốc tham khảo của các hiện vật demo
 ├── private/ownership-certificates/        # Thư mục dự trữ chứng nhận sở hữu
-├── database.sql                           # Script tạo DB, 12 bảng, trigger, 10 SP & dữ liệu seed (CẢNH BÁO: có DROP DATABASE)
+├── database.sql                           # Script xuất từ SSMS: tạo DB, 12 bảng, 12 SP & dữ liệu seed (CẢNH BÁO: có DROP DATABASE)
 ├── pom.xml                                # Cấu hình Maven, dependencies & Java 21
 ├── setup.ps1                              # Script tự động kiểm tra JDK 21, cấu hình SQL Server, nạp DB & chạy web
 ├── mvnw / mvnw.cmd                        # Maven Wrapper cho Linux/macOS và Windows
@@ -147,7 +146,7 @@ auction-system/
     │   │       ├── MediaStorageService.java # Kiểm tra magic bytes, lưu & dọn ảnh upload
     │   │       ├── NhanVienService.java   # Quản lý nhân viên, khoá hạ quyền QUAN_TRI cuối cùng
     │   │       ├── PhienService.java      # Danh sách/tìm kiếm/chi tiết phiên, chọn cọc 1-N an toàn
-    │   │       ├── SpDao.java             # Gọi 11 Stored Procedure SQL Server qua JdbcTemplate
+    │   │       ├── SpDao.java             # Gọi 12 Stored Procedure SQL Server qua JdbcTemplate
     │   │       ├── SqlErrorMapper.java    # Chuyển mã lỗi SQL (50000+, 2627, 2601, 547) sang tiếng Việt
     │   │       └── VatPhamService.java    # Quản lý vật phẩm, lọc công khai ẩn CHO_DUYET & tên NV duyệt
     │   └── resources/
@@ -155,7 +154,7 @@ auction-system/
     │       ├── static/                    # Tài nguyên tĩnh Frontend
     │       │   ├── css/app.css            # Stylesheet Auctique
     │       │   ├── js/phien.js            # Đếm ngược & polling JSON 3s cho trang chi tiết phiên
-    │       │   └── img/                   # Ảnh mẫu vật phẩm, logo.svg, default.svg
+    │       │   └── img/                   # Ảnh vật phẩm mẫu, logo.svg, default.svg và ảnh giao diện
     │       └── templates/                 # Giao diện Thymeleaf (SSR)
     │           ├── fragments/layout.html  # Head, header, nav, admin subnav, alerts, footer
     │           ├── index.html, login.html, register.html, error.html
@@ -286,9 +285,10 @@ sqlcmd -S "localhost,1433" -E -b -f 65001 -i .\database.sql
 - `-E`: đăng nhập bằng tài khoản Windows hiện tại.
 - `-b`: dừng ngay nếu có lỗi SQL.
 - `-f 65001`: nạp đúng tiếng Việt có dấu (UTF-8), thiếu tham số này sẽ lỗi font dữ liệu.
-- `-i .\database.sql`: chạy file tạo 12 bảng, trigger, thủ tục lưu trữ và dữ liệu mẫu.
+- `-i .\database.sql`: chạy file tạo 12 bảng, 12 thủ tục lưu trữ và dữ liệu mẫu.
 
-- **Dấu hiệu thành công:** Hiện dòng **`Tạo CSDL DauGiaDoCo thành công.`**.
+- **Dấu hiệu thành công:** Lệnh kết thúc với exit code `0` và in dòng cuối `Changed database context to 'master'.` *(cảnh báo `The module 'usp_CapNhatPhien' depends on the missing object 'usp_ChotPhien'` khi chạy là bình thường do SSMS xuất thủ tục theo bảng chữ cái; `usp_ChotPhien` được tạo ngay sau đó)*.
+- **Lưu ý đường dẫn file DB:** `database.sql` hiện là bản xuất từ SSMS nên có khai báo đường dẫn cứng `MSSQL16.SQLEXPRESS` cho file `.mdf`/`.ldf`. Nếu máy bạn dùng phiên bản SQL Server hoặc instance khác (hoặc Docker Linux), hãy sửa 2 dòng `FILENAME` trong `CREATE DATABASE [DauGiaDoCo]` cho phù hợp.
 
 *(Tuỳ chọn — chỉ dùng nếu máy bạn **không** cài SQL Server bản Windows hoặc đang dùng macOS/Linux)*: khởi chạy SQL Server bằng **Docker**:
 
@@ -386,7 +386,7 @@ Spring Boot cho phép ghi đè mọi khoá trong `src/main/resources/application
 
 ## 7. Tài khoản mẫu & dữ liệu seed
 
-Khi nạp `database.sql`, hệ thống tạo sẵn **9 tài khoản demo** (toàn bộ dùng cùng mật khẩu demo `123456`, đã kiểm chứng đăng nhập; tuyệt đối không dùng mật khẩu demo cho môi trường thật). Thời gian các phiên demo trong `database.sql` đều tính tương đối theo `SYSDATETIME()` / `DATEADD(...)` nên không bị hết hạn theo ngày cố định.
+Khi nạp `database.sql`, hệ thống tạo sẵn **10 tài khoản** (6 nhân viên + 4 người dùng). 9 tài khoản demo ban đầu dùng cùng mật khẩu `123456`; tài khoản `customer` được lưu từ bản xuất SSMS với mật khẩu riêng (hash BCrypt). *(Lưu ý: `database.sql` hiện được xuất từ SSMS ngày `31/12/2026`, nên các mốc thời gian phiên/đơn hàng là ngày giờ cố định thay vì `SYSDATETIME()` / `DATEADD(...)`.)*
 
 | Vai trò | Tên đăng nhập (`TaiKhoan` / `TenDN`) | Email | Mật khẩu | Màn hình chính sau đăng nhập |
 |---|---|---|---|---|
@@ -396,20 +396,33 @@ Khi nạp `database.sql`, hệ thống tạo sẵn **9 tài khoản demo** (toà
 | Nhân viên đóng gói (`DONG_GOI`) | `donggoi` | *(không có)* | `123456` | `/admin` → `/admin/don-hang` |
 | Nhân viên vận chuyển (`VAN_CHUYEN`) | `vanchuyen` | *(không có)* | `123456` | `/admin` → `/admin/don-hang` |
 | Chăm sóc khách hàng (`CSKH`) | `cskh` | *(không có)* | `123456` | `/admin` → `/admin/don-hang`, `/admin/danh-gia` |
-| Người dùng (`USER`) | `an` | `an@demo.vn` | `123456` | `/` (có đơn `#1` `HOAN_TAT`, chưa đánh giá) |
-| Người dùng (`USER`) | `minh` | `minh@demo.vn` | `123456` | `/` (đã cọc phiên `#1`; có đơn `#2` `DA_THANH_TOAN`) |
-| Người dùng (`USER`) | `hoa` | `hoa@demo.vn` | `123456` | `/` (đã cọc & đang giữ giá cao nhất phiên `#1`) |
+| Người dùng (`USER`) | `an` | `an@demo.vn` | `123456` | `/` (đang giữ giá cao nhất phiên `#1`; có đơn `#1` `HOAN_TAT` đã đánh giá 5 sao) |
+| Người dùng (`USER`) | `minh` | `minh@demo.vn` | `123456` | `/` (đã cọc phiên `#1`; có đơn `#2` `DA_THANH_TOAN`, đơn `#3` `CHO_THANH_TOAN`) |
+| Người dùng (`USER`) | `hoa` | `hoa@demo.vn` | `123456` | `/` (đã cọc phiên `#1`; có đơn `#4` `DA_DONG_GOI`, đơn `#5` `CHO_THANH_TOAN`) |
+| Người dùng (`USER`) | `customer` | `thulinh@gmail.com` | *(mật khẩu riêng)* | `/` (Bùi Thu Linh) |
 
-### Vật phẩm có sẵn sau khi nạp `database.sql`
+### Vật phẩm có sẵn sau khi nạp `database.sql` (18 vật phẩm, 10 danh mục, 14 phiên, 5 đơn hàng, 1 đánh giá)
 
 | `#` | Tên vật phẩm | Trạng thái | Ghi chú kiểm thử |
 |---|---|---|---|
 | 1 | Bình gốm hoa lam | `CHO_DUYET` | Ẩn với khách vãng lai; dùng cho luồng giám định → duyệt → mở phiên |
-| 2 | Tranh sơn mài phố cổ | `DANG_DAU_GIA` | Phiên `#1` đang mở 30 ngày, giá hiện tại `22.000.000 ₫` |
-| 3 | Tủ gỗ gụ | `DA_BAN` | Đơn `#1` (`an`) đã `HOAN_TAT`, chưa đánh giá |
+| 2 | Tranh sơn mài phố cổ | `DANG_DAU_GIA` | Phiên `#1` đang diễn ra, giá hiện tại `22.500.000 ₫` (`an` dẫn đầu) |
+| 3 | Tủ gỗ gụ | `DA_BAN` | Đơn `#1` (`an`) đã `HOAN_TAT`, đã có đánh giá 5 sao (`DanhGia #1`) |
 | 4 | Đĩa sứ men ngọc | `DA_BAN` | Đơn `#2` (`minh`) đã `DA_THANH_TOAN`, chờ đóng gói |
 | 5 | Lư hương đồng | `SAN_SANG` | Phiên cũ không ai đặt giá, có thể mở phiên mới |
 | 6 | Tượng gỗ Di Lặc | `SAN_SANG` | Phiên cũ đã huỷ (đã hoàn cọc), có thể mở phiên mới |
+| 7 | Ấm tử sa Nghi Hưng khắc thơ | `CHO_DUYET` | Ẩn với khách vãng lai |
+| 8 | Đồng hồ quả lắc ODO Pháp 8 gông | `CHO_DUYET` | Ẩn với khách vãng lai |
+| 9 | Ngọc bội Phỉ Thúy chạm rồng | `CHO_DUYET` | Ẩn với khách vãng lai |
+| 10 | Đỉnh đồng tam sự khảm ngũ sắc | `DA_BAN` | Phiên `#6` đã kết thúc; đơn `#5` (`hoa`) `CHO_THANH_TOAN` |
+| 11 | Bình hút lộc men rạn đắp nổi | `DANG_DAU_GIA` | Phiên `#7` đã huỷ; phiên `#14` đang diễn ra (`17.000.000 ₫`) |
+| 12 | Tranh thủy mặc Tùng Hạc Diên Niên | `DANG_DAU_GIA` | Phiên `#8` đang diễn ra (`10.500.000 ₫`) |
+| 13 | Sập gỗ trắc khảm ốc xà cừ | `DANG_DAU_GIA` | Phiên `#9` đã huỷ; phiên `#13` `CHUA_DIEN_RA` (`100.000.000 ₫`) |
+| 14 | Đồng hồ bỏ túi Omega vàng 18K | `DANG_DAU_GIA` | Phiên `#10` `CHUA_DIEN_RA` (`25.000.000 ₫`) |
+| 15 | Chiếc trâm vàng nạm ngọc trai cổ | `SAN_SANG` | Sẵn sàng mở phiên mới |
+| 16 | Bộ sắc phong triều Nguyễn đóng triện | `SAN_SANG` | Sẵn sàng mở phiên mới |
+| 17 | Choé sứ Chu Đậu vẽ vàng kim | `DA_BAN` | Phiên `#11` đã kết thúc; đơn `#3` (`minh`) `CHO_THANH_TOAN` |
+| 18 | Tượng đồng Quan Công trấn ải | `DA_BAN` | Phiên `#12` đã kết thúc; đơn `#4` (`hoa`) `DA_DONG_GOI` |
 
 ---
 
@@ -521,7 +534,7 @@ Remove-Item Env:SPRING_DATASOURCE_URL
 
 > **Cảnh báo:** Toàn bộ giao dịch đặt cọc và thanh toán trong hệ thống là **thanh toán giả lập** (xử lý mô phỏng qua Stored Procedure `usp_DangKy` và `usp_ThanhToanDon`, luôn ghi nhận `THANH_CONG` khi hợp lệ). Hệ thống **không** tích hợp cổng thanh toán thật và **không** có số thẻ test — **chỉ để kiểm thử, không nhập thông tin thẻ hay tài khoản ngân hàng thật.**
 
-### 11.1. Bảng tài khoản demo (đã kiểm chứng đăng nhập 9/9)
+### 11.1. Bảng tài khoản demo (9 tài khoản mật khẩu `123456` + 1 tài khoản `customer` mật khẩu riêng)
 
 | Vai trò | Tên đăng nhập | Mật khẩu | Phạm vi kiểm thử |
 |---|---|---|---|
@@ -531,9 +544,10 @@ Remove-Item Env:SPRING_DATASOURCE_URL
 | Nhân viên đóng gói (`DONG_GOI`) | `donggoi` | `123456` | Dashboard (không có doanh thu), xác nhận đóng gói đơn `DA_THANH_TOAN` → `DA_DONG_GOI` (`/admin/don-hang`). |
 | Nhân viên vận chuyển (`VAN_CHUYEN`) | `vanchuyen` | `123456` | Dashboard (không có doanh thu), nhập đơn vị VC & mã vận đơn cho đơn `DA_DONG_GOI` → `DANG_GIAO` (`/admin/don-hang`). |
 | Chăm sóc khách hàng (`CSKH`) | `cskh` | `123456` | Dashboard (không có doanh thu), xem đơn hàng chỉ đọc (`/admin/don-hang`), xem khách hàng (`/admin/nguoi-dung`), xem đánh giá (`/admin/danh-gia`). |
-| Người mua (`USER`) | `an` | `123456` | Có sẵn đơn `#1` (*Tủ gỗ gụ*, `HOAN_TAT`, chưa đánh giá). Dùng để kiểm thử đặt cọc/đặt giá phiên mới, đánh giá, và chặn IDOR. |
-| Người mua (`USER`) | `minh` | `123456` | Đã cọc phiên `#1` (*Tranh sơn mài phố cổ*); có sẵn đơn `#2` (*Đĩa sứ men ngọc*, `DA_THANH_TOAN`, chờ đóng gói). |
-| Người mua (`USER`) | `hoa` | `123456` | Đã cọc và đang giữ giá cao nhất phiên `#1` (`22.000.000 ₫`). |
+| Người mua (`USER`) | `an` | `123456` | Đã cọc và đang giữ giá cao nhất phiên `#1` (`22.500.000 ₫`); có sẵn đơn `#1` (*Tủ gỗ gụ*, `HOAN_TAT`, đã đánh giá 5 sao). |
+| Người mua (`USER`) | `minh` | `123456` | Đã cọc phiên `#1` (*Tranh sơn mài phố cổ*); có đơn `#2` (*Đĩa sứ men ngọc*, `DA_THANH_TOAN`, chờ đóng gói) và đơn `#3` (*Choé sứ Chu Đậu vẽ vàng kim*, `CHO_THANH_TOAN`). |
+| Người mua (`USER`) | `hoa` | `123456` | Đã cọc phiên `#1`; có đơn `#4` (*Tượng đồng Quan Công trấn ải*, `DA_DONG_GOI`) và đơn `#5` (*Đỉnh đồng tam sự khảm ngũ sắc*, `CHO_THANH_TOAN`). |
+| Người mua (`USER`) | `customer` | *(mật khẩu riêng)* | Tài khoản bổ sung trong dữ liệu `database.sql` (Bùi Thu Linh, `thulinh@gmail.com`). |
 
 *(Lưu ý: Chỉ ghi mật khẩu demo của tài khoản ứng dụng; mật khẩu SQL Server không được ghi trong tài liệu này.)*
 
